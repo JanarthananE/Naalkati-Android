@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp" android:background="#17243A">
+    <TextView android:id="@+id/widgetTitle" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="நாள்காட்டி"
+        android:textColor="#E4C77D" android:textStyle="bold" android:textSize="16sp"/>
+    <TextView android:id="@+id/widgetDate" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="Date"
+        android:textColor="#FFFFFF" android:textSize="13sp"/>
+    <TextView android:id="@+id/widgetSun" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="Sunrise / Sunset"
+        android:textColor="#E8E1D2" android:textSize="12sp"/>
+    <TextView android:id="@+id/widgetTimes" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="Rahu • Yama • Kuligai"
+        android:textColor="#E8E1D2" android:textSize="12sp"/>
+</LinearLayout>

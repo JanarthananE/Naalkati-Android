@@ -1,0 +1,60 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#101A2A" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="18dp">
+        <TextView android:id="@+id/brand" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="நாள்காட்டி  •  NAALKATI"
+            android:textColor="#E4C77D" android:textSize="22sp" android:textStyle="bold"
+            android:gravity="center" android:padding="8dp"/>
+        <TextView android:id="@+id/location" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="இடம் கண்டறியப்படுகிறது…"
+            android:textColor="#D8DCE4" android:textSize="13sp" android:gravity="center"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center" android:padding="10dp">
+            <Button android:id="@+id/prevDay" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="‹"/>
+            <TextView android:id="@+id/dateText" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1"
+                android:gravity="center" android:textColor="#FFFFFF" android:textSize="19sp"
+                android:textStyle="bold" android:text="இன்றைய நாள்"/>
+            <Button android:id="@+id/nextDay" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="›"/>
+        </LinearLayout>
+        <TextView android:id="@+id/weekday" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="#D6B46A"
+            android:textSize="15sp" android:gravity="center" android:paddingBottom="12dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="இன்றைய பஞ்சாங்கம்  •  DAILY PANCHANGAM"
+            android:textColor="#E4C77D" android:textStyle="bold" android:textSize="15sp"
+            android:padding="8dp"/>
+        <GridLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:columnCount="2" android:useDefaultMargins="true">
+            <include layout="@layout/info_tile" android:id="@+id/sunriseTile"/>
+            <include layout="@layout/info_tile" android:id="@+id/sunsetTile"/>
+            <include layout="@layout/info_tile" android:id="@+id/rahuTile"/>
+            <include layout="@layout/info_tile" android:id="@+id/yamaTile"/>
+            <include layout="@layout/info_tile" android:id="@+id/kuligaiTile"/>
+            <include layout="@layout/info_tile" android:id="@+id/nallaTile"/>
+        </GridLayout>
+        <TextView android:id="@+id/specialDay" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            android:padding="16dp" android:background="@drawable/naalkati_panel"
+            android:text="சிறப்பு நாள் / Special day: தரவு கிடைக்கவில்லை"
+            android:textColor="#F1E7D0" android:textSize="15sp"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center" android:paddingTop="12dp">
+            <Button android:id="@+id/languageButton" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="தமிழ் / English"/>
+            <Button android:id="@+id/locationButton" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="GPS"/>
+        </LinearLayout>
+        <TextView android:id="@+id/sourceStatus" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="#AAB4C4"
+            android:textSize="11sp" android:padding="10dp"
+            android:text="திருக்கணிதம் / Nalla Neram: verified source not configured"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Calendar navigation: use ‹ and › to browse dates. 100-year range."
+            android:textColor="#AAB4C4" android:textSize="12sp" android:padding="8dp"/>
+    </LinearLayout>
+</ScrollView>
