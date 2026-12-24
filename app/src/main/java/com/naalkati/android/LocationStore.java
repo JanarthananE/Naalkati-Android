@@ -50,4 +50,14 @@ public class LocationStore {
     public void clear() {
         prefs.edit().clear().apply();
     }
+    
+public void saveLanguage(boolean english) {
+    prefs.edit()
+            .putBoolean("english_language", english)
+            .apply();
+}
+
+public boolean isEnglish() {
+    return prefs.getBoolean("english_language", false);
+}
 }
