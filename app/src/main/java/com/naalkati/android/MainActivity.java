@@ -3,7 +3,6 @@ package com.naalkati.android;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.pm.PackageManager;
 import android.location.Address;
 import android.location.Geocoder;
@@ -14,7 +13,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.TextView;
 import android.view.View;
 
@@ -25,7 +23,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -33,8 +30,8 @@ public class MainActivity extends Activity {
 
     private LocalDate selected = LocalDate.now();
 
-    private double lat = 9.67;
-    private double lon = 80.02;
+    private double lat = 0;
+    private double lon = 0;
 
     private boolean english = false;
 
@@ -46,13 +43,17 @@ public class MainActivity extends Activity {
     private Button languageButton, locationButton;
 
     private static final int LOCATION_REQ = 42;
+    private static final long LOCATION_TIMEOUT = 20000;
+    private static final long MAX_CACHE_AGE = 10 * 60 * 1000;
 
     private final Locale tamilLocale = new Locale("ta", "IN");
 
     private LocationStore locationStore;
     private LocationManager locationManager;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler =
+            new Handler(Looper.getMainLooper());
+
     private LocationListener gpsListener;
     private Runnable gpsTimeout;
 
@@ -64,6 +65,7 @@ public class MainActivity extends Activity {
 
         locationStore = new LocationStore(this);
         english = locationStore.isEnglish();
+
         locationManager = (LocationManager)
                 getSystemService(LOCATION_SERVICE);
 
@@ -79,6 +81,7 @@ public class MainActivity extends Activity {
 
         prevDay = findViewById(R.id.prevDay);
         nextDay = findViewById(R.id.nextDay);
+
         languageButton = findViewById(R.id.languageButton);
         locationButton = findViewById(R.id.locationButton);
 
@@ -98,15 +101,20 @@ public class MainActivity extends Activity {
         });
 
         languageButton.setOnClickListener(v -> {
-    english = !english;
-    locationStore.saveLanguage(english);
-    render();
-    NaalkatiWidget.updateAll(this);
-});
+            english = !english;
+            locationStore.saveLanguage(english);
+            render();
+            NaalkatiWidget.updateAll(this);
+        });
 
-        locationButton.setOnClickListener(v -> showLocationOptions());
+        // Button now retries automatic GPS detection.
+        locationButton.setOnClickListener(v ->
+                requestGpsLocation());
 
         render();
+
+        // Automatically detect location when the app opens.
+        requestGpsLocation();
     }
 
     private Locale currentLocale() {
@@ -117,39 +125,27 @@ public class MainActivity extends Activity {
         return english ? englishText : tamil;
     }
 
-    private void showLocationOptions() {
-
-        String[] options = {
-                text("GPS மூலம் இடத்தைப் பெறுக", "Use GPS location"),
-                text("நகரம் / ஊரைத் தேடுக", "Search city / town")
-        };
-
-        new AlertDialog.Builder(this)
-                .setTitle(text("இடத்தைத் தேர்ந்தெடுக்கவும்",
-                        "Choose location"))
-                .setItems(options, (dialog, which) -> {
-                    if (which == 0) {
-                        requestGpsLocation();
-                    } else {
-                        showCitySearch();
-                    }
-                })
-                .setNegativeButton(text("ரத்து", "Cancel"), null)
-                .show();
-    }
-
     private boolean hasLocationPermission() {
+
         return ActivityCompat.checkSelfPermission(
-                this, Manifest.permission.ACCESS_FINE_LOCATION)
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED
                 || ActivityCompat.checkSelfPermission(
-                this, Manifest.permission.ACCESS_COARSE_LOCATION)
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED;
     }
 
     private void requestGpsLocation() {
 
         if (!hasLocationPermission()) {
+
+            location.setText(text(
+                    "இட அனுமதி கோரப்படுகிறது...",
+                    "Requesting location permission..."
+            ));
+
             ActivityCompat.requestPermissions(
                     this,
                     new String[]{
@@ -159,27 +155,40 @@ public class MainActivity extends Activity {
                     LOCATION_REQ
             );
 
-            location.setText(text(
-                    "இட அனுமதி தேவை",
-                    "Location permission required"
-            ));
             return;
         }
 
         if (locationManager == null) {
-            location.setText(text(
-                    "GPS சேவை கிடைக்கவில்லை",
-                    "Location service unavailable"
-            ));
+            showLocationError();
             return;
         }
 
         location.setText(text(
-                "GPS இடத்தைத் தேடுகிறது...",
-                "Finding GPS location..."
+                "உங்கள் தற்போதைய இடத்தைக் கண்டறிகிறது...",
+                "Detecting your current location..."
         ));
 
         try {
+
+            Location last = getLastKnownLocation();
+
+            if (last != null) {
+
+                long age = System.currentTimeMillis()
+                        - last.getTime();
+
+                // Use a recent cached location immediately.
+                if (age >= 0 && age < MAX_CACHE_AGE) {
+
+                    saveLocation(
+                            last.getLatitude(),
+                            last.getLongitude()
+                    );
+
+                    return;
+                }
+            }
+
             List<String> providers =
                     locationManager.getProviders(true);
 
@@ -187,78 +196,76 @@ public class MainActivity extends Activity {
 
             for (String provider : providers) {
 
-                if (!provider.equals(LocationManager.GPS_PROVIDER)
-                        && !provider.equals(LocationManager.NETWORK_PROVIDER)) {
+                if (!provider.equals(
+                        LocationManager.GPS_PROVIDER)
+                        && !provider.equals(
+                        LocationManager.NETWORK_PROVIDER)) {
                     continue;
                 }
 
-                locationManager.requestLocationUpdates(
-                        provider,
-                        0,
-                        0,
-                        getGpsListener(),
-                        Looper.getMainLooper()
-                );
+                try {
+                    locationManager.requestLocationUpdates(
+                            provider,
+                            1000,
+                            0,
+                            getGpsListener(),
+                            Looper.getMainLooper()
+                    );
 
-                requested = true;
+                    requested = true;
+
+                } catch (SecurityException ignored) {
+                } catch (IllegalArgumentException ignored) {
+                }
             }
 
             if (!requested) {
-                location.setText(text(
-                        "இடச் சேவையை இயக்கவும்",
-                        "Please enable location services"
-                ));
+                showLocationError();
                 return;
             }
 
             gpsTimeout = () -> {
+
                 stopGpsUpdates();
 
-                Location last = getLastKnownLocation();
+                Location fallback = getLastKnownLocation();
 
-                if (last != null) {
+                if (fallback != null) {
+
                     saveLocation(
-                            last.getLatitude(),
-                            last.getLongitude(),
-                            text("தற்போதைய GPS இடம்",
-                                    "Current GPS location")
+                            fallback.getLatitude(),
+                            fallback.getLongitude()
                     );
+
                 } else {
-                    location.setText(text(
-                            "GPS இடம் கிடைக்கவில்லை. நகரத்தைத் தேடவும்.",
-                            "GPS unavailable. Please search for a city."
-                    ));
+                    showLocationError();
                 }
             };
 
-            handler.postDelayed(gpsTimeout, 15000);
+            handler.postDelayed(
+                    gpsTimeout,
+                    LOCATION_TIMEOUT
+            );
 
         } catch (SecurityException e) {
-            location.setText(text(
-                    "இட அனுமதி மறுக்கப்பட்டது",
-                    "Location permission denied"
-            ));
-        } catch (Exception e) {
-            location.setText(text(
-                    "இடத்தைப் பெற முடியவில்லை",
-                    "Could not get location"
-            ));
+            showLocationError();
         }
     }
 
     private LocationListener getGpsListener() {
 
         if (gpsListener == null) {
+
             gpsListener = new LocationListener() {
+
                 @Override
                 public void onLocationChanged(Location newLocation) {
+
                     stopGpsUpdates();
 
                     saveLocation(
                             newLocation.getLatitude(),
-                            newLocation.getLongitude(),
-                            text("தற்போதைய GPS இடம்",
-                                    "Current GPS location")
+                            newLocation.getLongitude()
                     );
                 }
             };
@@ -269,25 +276,33 @@ public class MainActivity extends Activity {
 
     private Location getLastKnownLocation() {
 
-        if (!hasLocationPermission() || locationManager == null) {
+        if (!hasLocationPermission()
+                || locationManager == null) {
             return null;
         }
 
         try {
+
             Location best = null;
 
-            for (String provider : locationManager.getProviders(true)) {
-                if (!provider.equals(LocationManager.GPS_PROVIDER)
-                        && !provider.equals(LocationManager.NETWORK_PROVIDER)) {
+            for (String provider :
+                    locationManager.getProviders(true)) {
+
+                if (!provider.equals(
+                        LocationManager.GPS_PROVIDER)
+                        && !provider.equals(
+                        LocationManager.NETWORK_PROVIDER)) {
                     continue;
                 }
 
                 Location candidate =
-                        locationManager.getLastKnownLocation(provider);
+                        locationManager.getLastKnownLocation(
+                                provider);
 
                 if (candidate != null
                         && (best == null
                         || candidate.getTime() > best.getTime())) {
+
                     best = candidate;
                 }
             }
@@ -299,6 +314,111 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void saveLocation(
+            double latitude,
+            double longitude) {
+
+        lat = latitude;
+        lon = longitude;
+
+        String label = String.format(
+                Locale.US,
+                "%.4f, %.4f",
+                latitude,
+                longitude
+        );
+
+        // Save coordinates immediately.
+        locationStore.save(lat, lon, label);
+
+        location.setText(label);
+
+        render();
+
+        NaalkatiWidget.updateAll(this);
+
+        // Resolve the city/town name in the background.
+        resolveLocationName(latitude, longitude);
+    }
+
+    private void resolveLocationName(
+            double latitude,
+            double longitude) {
+
+        if (!Geocoder.isPresent()) {
+            return;
+        }
+
+        new Thread(() -> {
+
+            String label = null;
+
+            try {
+
+                Geocoder geocoder =
+                        new Geocoder(this, Locale.getDefault());
+
+                List<Address> addresses =
+                        geocoder.getFromLocation(
+                                latitude,
+                                longitude,
+                                1
+                        );
+
+                if (addresses != null && !addresses.isEmpty()) {
+
+                    Address address = addresses.get(0);
+
+                    if (address.getLocality() != null) {
+                        label = address.getLocality();
+
+                    } else if (address.getSubAdminArea() != null) {
+                        label = address.getSubAdminArea();
+
+                    } else if (address.getAdminArea() != null) {
+                        label = address.getAdminArea();
+                    }
+                }
+
+            } catch (IOException | IllegalArgumentException ignored) {
+            }
+
+            if (label != null && !label.trim().isEmpty()) {
+
+                final String finalLabel = label;
+
+                runOnUiThread(() -> {
+
+                    locationStore.save(
+                            latitude,
+                            longitude,
+                            finalLabel
+                    );
+
+                    location.setText(finalLabel);
+
+                    NaalkatiWidget.updateAll(this);
+                });
+            }
+
+        }).start();
+    }
+
+    private void showLocationError() {
+
+        location.setText(text(
+                "இடம் கிடைக்கவில்லை. சாதனத்தின் Location சேவையை இயக்கவும்.",
+                "Location unavailable. Please enable device location services."
+        ));
+
+        if (locationStore.hasSavedLocation()) {
+            lat = locationStore.getLatitude();
+            lon = locationStore.getLongitude();
+        }
+
+        render();
+    }
+
     private void stopGpsUpdates() {
 
         if (gpsTimeout != null) {
@@ -306,170 +426,15 @@ public class MainActivity extends Activity {
             gpsTimeout = null;
         }
 
-        if (gpsListener != null && locationManager != null) {
+        if (gpsListener != null
+                && locationManager != null) {
+
             try {
                 locationManager.removeUpdates(gpsListener);
             } catch (SecurityException ignored) {
             }
         }
     }
-
-    private void showCitySearch() {
-
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setHint(text(
-                "உதா: Jaffna, Sri Lanka",
-                "Example: London, United Kingdom"
-        ));
-
-        new AlertDialog.Builder(this)
-                .setTitle(text("நகரம் அல்லது ஊரைத் தேடுக",
-                        "Search city or town"))
-                .setView(input)
-                .setPositiveButton(text("தேடு", "Search"),
-                        (dialog, which) -> {
-                            String query = input.getText().toString().trim();
-
-                            if (!query.isEmpty()) {
-                                searchCity(query);
-                            }
-                        })
-                .setNegativeButton(text("ரத்து", "Cancel"), null)
-                .show();
-    }
-
-    private void searchCity(String query) {
-
-        location.setText(text(
-                "இடத்தைத் தேடுகிறது...",
-                "Searching location..."
-        ));
-
-        new Thread(() -> {
-
-            if (!Geocoder.isPresent()) {
-                runOnUiThread(() -> location.setText(text(
-                        "இந்த சாதனத்தில் முகவரி தேடல் கிடைக்கவில்லை",
-                        "Geocoder is unavailable on this device"
-                )));
-                return;
-            }
-
-            try {
-                Geocoder geocoder =
-                        new Geocoder(this, Locale.getDefault());
-
-                List<Address> results =
-                        geocoder.getFromLocationName(query, 5);
-
-                runOnUiThread(() -> showSearchResults(results, query));
-
-            } catch (IOException | IllegalArgumentException e) {
-                runOnUiThread(() -> location.setText(text(
-                        "இணையம் அல்லது இடத் தேடல் சேவையைச் சரிபார்க்கவும்",
-                        "Check your internet connection or location search service"
-                )));
-            }
-
-        }).start();
-    }
-
-    private void showSearchResults(
-            List<Address> results,
-            String query) {
-
-        if (results == null || results.isEmpty()) {
-            location.setText(text(
-                    "இடம் கிடைக்கவில்லை. வேறு பெயரை முயற்சிக்கவும்.",
-                    "No results. Try another location name."
-            ));
-            return;
-        }
-
-        List<Address> validResults = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-
-        for (Address address : results) {
-
-            if (!address.hasLatitude() || !address.hasLongitude()) {
-                continue;
-            }
-
-            String label = getAddressLabel(address);
-
-            validResults.add(address);
-            labels.add(label);
-        }
-
-        if (validResults.isEmpty()) {
-            location.setText(text(
-                    "சரியான இட விவரம் கிடைக்கவில்லை",
-                    "No valid location details found"
-            ));
-            return;
-        }
-
-        String[] choices = labels.toArray(new String[0]);
-
-        new AlertDialog.Builder(this)
-                .setTitle(text("இடத்தை உறுதிப்படுத்தவும்",
-                        "Select your location"))
-                .setItems(choices, (dialog, which) -> {
-                    Address selectedAddress = validResults.get(which);
-
-                    saveLocation(
-                            selectedAddress.getLatitude(),
-                            selectedAddress.getLongitude(),
-                            labels.get(which)
-                    );
-                })
-                .setNegativeButton(text("ரத்து", "Cancel"), null)
-                .show();
-    }
-
-    private String getAddressLabel(Address address) {
-
-        StringBuilder label = new StringBuilder();
-
-        for (int i = 0; i <= address.getMaxAddressLineIndex(); i++) {
-            String line = address.getAddressLine(i);
-
-            if (line != null && !line.isEmpty()) {
-                if (label.length() > 0) {
-                    label.append(", ");
-                }
-                label.append(line);
-            }
-        }
-
-        if (label.length() == 0) {
-            return address.getLocality() != null
-                    ? address.getLocality()
-                    : "Selected location";
-        }
-
-        return label.toString();
-    }
-
-    private void saveLocation(
-        double latitude,
-        double longitude,
-        String label) {
-
-    lat = latitude;
-    lon = longitude;
-
-    // Save the detected location permanently
-    locationStore.save(lat, lon, label);
-
-    // Update the dashboard
-    location.setText(label);
-    render();
-
-    // Refresh the home-screen widget
-    NaalkatiWidget.updateAll(this);
-}
 
     @Override
     public void onRequestPermissionsResult(
@@ -478,16 +443,20 @@ public class MainActivity extends Activity {
             int[] results) {
 
         super.onRequestPermissionsResult(
-                requestCode, permissions, results);
+                requestCode,
+                permissions,
+                results
+        );
 
         if (requestCode == LOCATION_REQ) {
 
             if (hasLocationPermission()) {
                 requestGpsLocation();
+
             } else {
                 location.setText(text(
-                        "இட அனுமதி மறுக்கப்பட்டது",
-                        "Location permission denied"
+                        "இட அனுமதி வழங்கப்படவில்லை",
+                        "Location permission was not granted"
                 ));
             }
         }
@@ -506,7 +475,10 @@ public class MainActivity extends Activity {
         ZoneId zone = ZoneId.systemDefault();
 
         DateTimeFormatter dateFormatter =
-                DateTimeFormatter.ofPattern("d MMMM uuuu", locale);
+                DateTimeFormatter.ofPattern(
+                        "d MMMM uuuu",
+                        locale
+                );
 
         dateText.setText(selected.format(dateFormatter));
 
@@ -523,40 +495,76 @@ public class MainActivity extends Activity {
         ));
 
         prevDay.setContentDescription(text(
-                "முந்தைய நாள்", "Previous day"));
+                "முந்தைய நாள்",
+                "Previous day"
+        ));
 
         nextDay.setContentDescription(text(
-                "அடுத்த நாள்", "Next day"));
+                "அடுத்த நாள்",
+                "Next day"
+        ));
 
-        languageButton.setText(text("ENGLISH", "தமிழ்"));
-        locationButton.setText(text("இடத்தை மாற்றுக", "Change location"));
+        languageButton.setText(
+                text("ENGLISH", "தமிழ்")
+        );
+
+        locationButton.setText(text(
+                "இடத்தைப் புதுப்பிக்கவும்",
+                "Refresh location"
+        ));
 
         if (locationStore.hasSavedLocation()) {
+
             location.setText(locationStore.getLabel());
+
+            lat = locationStore.getLatitude();
+            lon = locationStore.getLongitude();
+
+            SolarCalculator.DayTimes times =
+                    SolarCalculator.calculate(
+                            selected,
+                            lat,
+                            lon,
+                            zone
+                    );
+
+            tile(R.id.sunriseTile,
+                    text("சூரிய உதயம்", "Sunrise"),
+                    times.sunrise);
+
+            tile(R.id.sunsetTile,
+                    text("சூரிய அஸ்தமனம்", "Sunset"),
+                    times.sunset);
+
+            tile(R.id.rahuTile,
+                    text("ராகு காலம்", "Rahu Kalam"),
+                    times.rahu);
+
+            tile(R.id.yamaTile,
+                    text("எமகண்டம்", "Yamagandam"),
+                    times.yama);
+
+            tile(R.id.kuligaiTile,
+                    text("குளிகை", "Kuligai"),
+                    times.kuligai);
+
         } else {
-            location.setText(text(
-                    "இடத்தைத் தேர்ந்தெடுக்கவும்",
-                    "Select a location"
-            ));
+
+            tile(R.id.sunriseTile,
+                    text("சூரிய உதயம்", "Sunrise"), "--");
+
+            tile(R.id.sunsetTile,
+                    text("சூரிய அஸ்தமனம்", "Sunset"), "--");
+
+            tile(R.id.rahuTile,
+                    text("ராகு காலம்", "Rahu Kalam"), "--");
+
+            tile(R.id.yamaTile,
+                    text("எமகண்டம்", "Yamagandam"), "--");
+
+            tile(R.id.kuligaiTile,
+                    text("குளிகை", "Kuligai"), "--");
         }
-
-        SolarCalculator.DayTimes t =
-                SolarCalculator.calculate(selected, lat, lon, zone);
-
-        tile(R.id.sunriseTile,
-                text("சூரிய உதயம்", "Sunrise"), t.sunrise);
-
-        tile(R.id.sunsetTile,
-                text("சூரிய அஸ்தமனம்", "Sunset"), t.sunset);
-
-        tile(R.id.rahuTile,
-                text("ராகு காலம்", "Rahu Kalam"), t.rahu);
-
-        tile(R.id.yamaTile,
-                text("எமகண்டம்", "Yamagandam"), t.yama);
-
-        tile(R.id.kuligaiTile,
-                text("குளிகை", "Kuligai"), t.kuligai);
 
         tile(R.id.nallaTile,
                 text("நல்ல நேரம்", "Nalla Neram"),
@@ -578,12 +586,18 @@ public class MainActivity extends Activity {
         ));
     }
 
-    private void tile(int id, String title, String value) {
+    private void tile(
+            int id,
+            String title,
+            String value) {
 
         View view = findViewById(id);
 
-        TextView titleView = view.findViewById(R.id.tileTitle);
-        TextView valueView = view.findViewById(R.id.tileValue);
+        TextView titleView =
+                view.findViewById(R.id.tileTitle);
+
+        TextView valueView =
+                view.findViewById(R.id.tileValue);
 
         titleView.setText(title);
         valueView.setText(value);
