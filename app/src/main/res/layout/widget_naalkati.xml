@@ -16,7 +16,7 @@
         android:text="நாள்காட்டி • NAALKATI"
         android:textColor="#E4C77D"
         android:textStyle="bold"
-        android:textSize="17sp"/>
+        android:textSize="17sp" />
 
     <TextView
         android:id="@+id/widgetDate"
@@ -25,7 +25,7 @@
         android:paddingTop="5dp"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
-        android:textStyle="bold"/>
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/widgetLocation"
@@ -33,7 +33,7 @@
         android:layout_height="wrap_content"
         android:paddingTop="3dp"
         android:textColor="#D6B46A"
-        android:textSize="12sp"/>
+        android:textSize="12sp" />
 
     <TextView
         android:id="@+id/widgetSun"
@@ -41,7 +41,7 @@
         android:layout_height="wrap_content"
         android:paddingTop="9dp"
         android:textColor="#FFFFFF"
-        android:textSize="13sp"/>
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/widgetTimes"
@@ -49,6 +49,6 @@
         android:layout_height="wrap_content"
         android:paddingTop="6dp"
         android:textColor="#E8E1D2"
-        android:textSize="12sp"/>
+        android:textSize="12sp" />
 
 </LinearLayout>
