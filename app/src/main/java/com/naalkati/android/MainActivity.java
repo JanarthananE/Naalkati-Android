@@ -453,18 +453,23 @@ public class MainActivity extends Activity {
     }
 
     private void saveLocation(
-            double latitude,
-            double longitude,
-            String label) {
+        double latitude,
+        double longitude,
+        String label) {
 
-        lat = latitude;
-        lon = longitude;
+    lat = latitude;
+    lon = longitude;
 
-        NaalkatiWidget.updateAll(this);
+    // Save the detected location permanently
+    locationStore.save(lat, lon, label);
 
-        location.setText(label);
-        render();
-    }
+    // Update the dashboard
+    location.setText(label);
+    render();
+
+    // Refresh the home-screen widget
+    NaalkatiWidget.updateAll(this);
+}
 
     @Override
     public void onRequestPermissionsResult(
