@@ -23,7 +23,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="5dp"
-        android:text="Date"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
         android:textStyle="bold"/>
@@ -33,7 +32,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="3dp"
-        android:text="Location"
         android:textColor="#D6B46A"
         android:textSize="12sp"/>
 
@@ -42,7 +40,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="9dp"
-        android:text="Sunrise / Sunset"
         android:textColor="#FFFFFF"
         android:textSize="13sp"/>
 
@@ -51,7 +48,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="6dp"
-        android:text="Rahu / Yamagandam / Kuligai"
         android:textColor="#E8E1D2"
         android:textSize="12sp"/>
 
