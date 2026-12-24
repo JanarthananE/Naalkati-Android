@@ -1,0 +1,53 @@
+
+package com.naalkati.android;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+public class LocationStore {
+
+    private static final String PREFS = "naalkati_location";
+
+    private static final String KEY_LAT = "latitude";
+    private static final String KEY_LON = "longitude";
+    private static final String KEY_LABEL = "label";
+    private static final String KEY_SELECTED = "is_selected";
+
+    private final SharedPreferences prefs;
+
+    public LocationStore(Context context) {
+        prefs = context.getSharedPreferences(
+                PREFS,
+                Context.MODE_PRIVATE
+        );
+    }
+
+    public void save(double latitude, double longitude, String label) {
+        prefs.edit()
+                .putFloat(KEY_LAT, (float) latitude)
+                .putFloat(KEY_LON, (float) longitude)
+                .putString(KEY_LABEL, label)
+                .putBoolean(KEY_SELECTED, true)
+                .apply();
+    }
+
+    public boolean hasSavedLocation() {
+        return prefs.getBoolean(KEY_SELECTED, false);
+    }
+
+    public double getLatitude() {
+        return prefs.getFloat(KEY_LAT, 0f);
+    }
+
+    public double getLongitude() {
+        return prefs.getFloat(KEY_LON, 0f);
+    }
+
+    public String getLabel() {
+        return prefs.getString(KEY_LABEL, "Location not selected");
+    }
+
+    public void clear() {
+        prefs.edit().clear().apply();
+    }
+}
