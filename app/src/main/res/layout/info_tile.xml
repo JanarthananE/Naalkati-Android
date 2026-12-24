@@ -16,7 +16,7 @@
         android:textColor="#D6B46A"
         android:textSize="13sp"
         android:maxLines="2"
-        android:breakStrategy="highQuality" />
+        android:breakStrategy="high_quality" />
 
     <TextView
         android:id="@+id/tileValue"
