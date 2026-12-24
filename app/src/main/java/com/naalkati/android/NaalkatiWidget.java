@@ -17,20 +17,25 @@ import java.util.Locale;
 public class NaalkatiWidget extends AppWidgetProvider {
 
     @Override
-    public void onUpdate(Context context,
-                         AppWidgetManager manager,
-                         int[] ids) {
+    public void onUpdate(
+            Context context,
+            AppWidgetManager manager,
+            int[] ids) {
+
         for (int id : ids) {
             updateWidget(context, manager, id);
         }
     }
 
     public static void updateAll(Context context) {
+
         AppWidgetManager manager =
                 AppWidgetManager.getInstance(context);
 
         ComponentName component = new ComponentName(
-                context, NaalkatiWidget.class);
+                context,
+                NaalkatiWidget.class
+        );
 
         int[] ids = manager.getAppWidgetIds(component);
 
@@ -39,11 +44,13 @@ public class NaalkatiWidget extends AppWidgetProvider {
         }
     }
 
-    private static void updateWidget(Context context,
-                                     AppWidgetManager manager,
-                                     int id) {
+    private static void updateWidget(
+            Context context,
+            AppWidgetManager manager,
+            int id) {
 
         LocationStore store = new LocationStore(context);
+
         boolean english = store.isEnglish();
 
         Locale locale = english
@@ -52,31 +59,77 @@ public class NaalkatiWidget extends AppWidgetProvider {
 
         RemoteViews views = new RemoteViews(
                 context.getPackageName(),
-                R.layout.widget_naalkati);
+                R.layout.widget_naalkati
+        );
 
-        LocalDate date = LocalDate.now();
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
 
-        String dateText = date.format(
+        DateTimeFormatter dateFormatter =
                 DateTimeFormatter.ofPattern(
-                        "EEEE, d MMMM yyyy", locale));
+                        "EEEE, d MMMM yyyy",
+                        locale
+                );
+
+        DateTimeFormatter shortDateFormatter =
+                DateTimeFormatter.ofPattern(
+                        "d MMMM yyyy",
+                        locale
+                );
+
+        // Header and date
+        views.setTextViewText(
+                R.id.widgetTitle,
+                english
+                        ? "DAILY PANCHANGAM"
+                        : "தினசரி பஞ்சாங்கம்"
+        );
 
         views.setTextViewText(
-                R.id.widgetTitle, "நாள்காட்டி • NAALKATI");
+                R.id.widgetDate,
+                today.format(dateFormatter)
+        );
 
-        views.setTextViewText(R.id.widgetDate, dateText);
+        // Moon illustration - decorative only.
+        views.setTextViewText(
+                R.id.widgetMoon,
+                "🌕"
+        );
+
+        // Special day information is not yet connected.
+        views.setTextViewText(
+                R.id.widgetSpecial,
+                english
+                        ? "Today's special: Data source not connected"
+                        : "இன்றைய சிறப்பு: தரவு மூலம் இணைக்கப்படவில்லை"
+        );
+
+        // Next day panel shows date only.
+        views.setTextViewText(
+                R.id.widgetNext,
+                tomorrow.format(shortDateFormatter)
+                        + (english
+                        ? "\nDaily details not available"
+                        : "\nதினசரி விவரங்கள் கிடைக்கவில்லை")
+        );
 
         if (store.hasSavedLocation()) {
 
+            double latitude = store.getLatitude();
+            double longitude = store.getLongitude();
+
             views.setTextViewText(
                     R.id.widgetLocation,
-                    store.getLabel());
+                    store.getLabel()
+            );
 
             SolarCalculator.DayTimes times =
                     SolarCalculator.calculate(
-                            date,
-                            store.getLatitude(),
-                            store.getLongitude(),
-                            ZoneId.systemDefault());
+                            today,
+                            latitude,
+                            longitude,
+                            ZoneId.systemDefault()
+                    );
 
             views.setTextViewText(
                     R.id.widgetSun,
@@ -84,44 +137,71 @@ public class NaalkatiWidget extends AppWidgetProvider {
                             ? "Sunrise: " + times.sunrise
                                 + "  |  Sunset: " + times.sunset
                             : "சூரிய உதயம்: " + times.sunrise
-                                + "  |  அஸ்தமனம்: " + times.sunset);
+                                + "  |  அஸ்தமனம்: " + times.sunset
+            );
 
             views.setTextViewText(
                     R.id.widgetTimes,
                     english
-                            ? "Rahu: " + times.rahu
+                            ? "Nalla Neram: Not verified"
+                                + "\nRahu Kalam: " + times.rahu
                                 + "\nYamagandam: " + times.yama
                                 + "\nKuligai: " + times.kuligai
-                            : "ராகு காலம்: " + times.rahu
+                            : "நல்ல நேரம்: சரிபார்க்கப்படவில்லை"
+                                + "\nராகு காலம்: " + times.rahu
                                 + "\nஎமகண்டம்: " + times.yama
-                                + "\nகுளிகை: " + times.kuligai);
+                                + "\nகுளிகை: " + times.kuligai
+            );
 
         } else {
 
             views.setTextViewText(
                     R.id.widgetLocation,
                     english
-                            ? "Location not selected"
-                            : "இடம் தேர்ந்தெடுக்கப்படவில்லை");
+                            ? "Detecting device location..."
+                            : "சாதனத்தின் இடம் கண்டறியப்படுகிறது..."
+            );
 
             views.setTextViewText(
-                    R.id.widgetSun, "--");
+                    R.id.widgetSun,
+                    english
+                            ? "Sunrise: --  |  Sunset: --"
+                            : "சூரிய உதயம்: --  |  அஸ்தமனம்: --"
+            );
 
             views.setTextViewText(
-                    R.id.widgetTimes, "--");
+                    R.id.widgetTimes,
+                    english
+                            ? "Nalla Neram: Not verified"
+                                + "\nRahu Kalam: --"
+                                + "\nYamagandam: --"
+                                + "\nKuligai: --"
+                            : "நல்ல நேரம்: சரிபார்க்கப்படவில்லை"
+                                + "\nராகு காலம்: --"
+                                + "\nஎமகண்டம்: --"
+                                + "\nகுளிகை: --"
+            );
         }
 
-        Intent intent = new Intent(context, MainActivity.class);
-
-        PendingIntent pendingIntent = PendingIntent.getActivity(
+        // Open Naalkati when the widget is tapped.
+        Intent intent = new Intent(
                 context,
-                0,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT
-                        | PendingIntent.FLAG_IMMUTABLE);
+                MainActivity.class
+        );
+
+        PendingIntent pendingIntent =
+                PendingIntent.getActivity(
+                        context,
+                        0,
+                        intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT
+                                | PendingIntent.FLAG_IMMUTABLE
+                );
 
         views.setOnClickPendingIntent(
-                R.id.widgetRoot, pendingIntent);
+                R.id.widgetRoot,
+                pendingIntent
+        );
 
         manager.updateAppWidget(id, views);
     }
