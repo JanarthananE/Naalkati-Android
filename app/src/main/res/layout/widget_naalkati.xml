@@ -1,53 +1,163 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="14dp"
-    android:background="#17243A">
+    android:padding="5dp"
+    android:background="@drawable/widget_naalkati_background">
 
-    <TextView
-        android:id="@+id/widgetTitle"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="நாள்காட்டி • NAALKATI"
-        android:textColor="#E4C77D"
-        android:textStyle="bold"
-        android:textSize="17sp" />
+        android:orientation="vertical"
+        android:padding="13dp"
+        android:background="@drawable/widget_naalkati_inner">
 
-    <TextView
-        android:id="@+id/widgetDate"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="5dp"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        <!-- Decorative header -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="❧  ✧  நாள்காட்டி  ✧  ❧"
+            android:textColor="#D9BD83"
+            android:textSize="13sp"
+            android:gravity="center"
+            android:letterSpacing="0.05"
+            android:paddingBottom="8dp"/>
 
-    <TextView
-        android:id="@+id/widgetLocation"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="3dp"
-        android:textColor="#D6B46A"
-        android:textSize="12sp" />
+        <!-- Date -->
+        <TextView
+            android:id="@+id/widgetDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="வியாழக்கிழமை, 24 டிசம்பர் 2026"
+            android:textColor="#FFF5DE"
+            android:textSize="14sp"
+            android:textStyle="bold"/>
 
-    <TextView
-        android:id="@+id/widgetSun"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="9dp"
-        android:textColor="#FFFFFF"
-        android:textSize="13sp" />
+        <!-- Main title and moon -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp">
 
-    <TextView
-        android:id="@+id/widgetTimes"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="6dp"
-        android:textColor="#E8E1D2"
-        android:textSize="12sp" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
+                <TextView
+                    android:id="@+id/widgetTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="தினசரி பஞ்சாங்கம்"
+                    android:textColor="#E8C77F"
+                    android:textSize="24sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/widgetLocation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="இடம் கண்டறியப்படுகிறது..."
+                    android:textColor="#F1DFC0"
+                    android:textSize="12sp"
+                    android:paddingTop="4dp"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widgetMoon"
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:text="🌕"
+                android:textSize="47sp"
+                android:gravity="center"/>
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#8D795B"/>
+
+        <!-- Special day -->
+        <TextView
+            android:id="@+id/widgetSpecial"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="இன்றைய சிறப்பு: தரவு கிடைக்கவில்லை"
+            android:textColor="#E8C77F"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#665C50"/>
+
+        <!-- Sunrise and sunset -->
+        <TextView
+            android:id="@+id/widgetSun"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="சூரிய உதயம்: --    |    அஸ்தமனம்: --"
+            android:textColor="#FFF3DD"
+            android:textSize="13sp"
+            android:paddingTop="12dp"
+            android:paddingBottom="10dp"/>
+
+        <!-- Daily timings -->
+        <TextView
+            android:id="@+id/widgetTimes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="நல்ல நேரம்: சரிபார்க்கப்படவில்லை&#10;ராகு காலம்: --&#10;எமகண்டம்: --&#10;குளிகை: --"
+            android:textColor="#FFF3DD"
+            android:textSize="13sp"
+            android:lineSpacingExtra="5dp"
+            android:paddingBottom="12dp"/>
+
+        <!-- Next day panel -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="11dp"
+            android:background="@drawable/widget_naalkati_panel">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="அடுத்த நாள்"
+                android:textColor="#E8C77F"
+                android:textStyle="bold"
+                android:textSize="13sp"/>
+
+            <TextView
+                android:id="@+id/widgetNext"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="அடுத்த நாள் தகவல் கிடைக்கவில்லை"
+                android:textColor="#FFF3DD"
+                android:textSize="12sp"
+                android:paddingTop="4dp"/>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="❧  நாள்காட்டி • NAALKATI  ❧"
+            android:textColor="#C6A66A"
+            android:textSize="11sp"
+            android:gravity="center"
+            android:paddingTop="10dp"/>
+
+    </LinearLayout>
 </LinearLayout>
