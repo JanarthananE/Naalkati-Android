@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         locationStore = new LocationStore(this);
+        english = locationStore.isEnglish();
         locationManager = (LocationManager)
                 getSystemService(LOCATION_SERVICE);
 
@@ -97,9 +98,11 @@ public class MainActivity extends Activity {
         });
 
         languageButton.setOnClickListener(v -> {
-            english = !english;
-            render();
-        });
+    english = !english;
+    locationStore.saveLanguage(english);
+    render();
+    NaalkatiWidget.updateAll(this);
+});
 
         locationButton.setOnClickListener(v -> showLocationOptions());
 
@@ -457,7 +460,7 @@ public class MainActivity extends Activity {
         lat = latitude;
         lon = longitude;
 
-        locationStore.save(lat, lon, label);
+        NaalkatiWidget.updateAll(this);
 
         location.setText(label);
         render();
