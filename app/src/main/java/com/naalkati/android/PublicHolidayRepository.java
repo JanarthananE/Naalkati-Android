@@ -96,8 +96,16 @@ public final class PublicHolidayRepository {
                 String name = item.optString("name", "");
                 String country = item.optString("countryCode", fallbackCountry);
                 if (date.matches("\\d{4}-\\d{2}-\\d{2}") && !name.trim().isEmpty()) {
+                    List<String> subdivisions = new ArrayList<>();
+                    JSONArray codes = item.optJSONArray("subdivisionCodes");
+                    if (codes != null) {
+                        for (int codeIndex = 0; codeIndex < codes.length(); codeIndex++) {
+                            String code = codes.optString(codeIndex, "");
+                            if (!code.trim().isEmpty()) subdivisions.add(code);
+                        }
+                    }
                     result.add(new PublicHoliday(date, name, country,
-                            item.optBoolean("nationalHoliday", false)));
+                            item.optBoolean("nationalHoliday", false), subdivisions));
                 }
             }
         } catch (Exception ignored) {
