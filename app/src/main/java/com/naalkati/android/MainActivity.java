@@ -617,6 +617,18 @@ public class MainActivity extends Activity {
                 text("நல்ல நேரம்", "Nalla Neram"),
                 text("சரிபார்க்கப்படவில்லை", "Not verified"));
 
+        if (locationStore.hasSavedLocation()) {
+            try {
+                String tithi = PanchangEngine.tithi(selected, lat, lon, zone, locale);
+                panchangDetails.setText(text("திதி: ", "Tithi: ") + tithi
+                        + text("\nமற்ற பஞ்சாங்க உறுப்புகள் சரிபார்ப்பில் உள்ளன.",
+                               "\nOther Panchang limbs await validated integration."));
+            } catch (RuntimeException calculationError) {
+                panchangDetails.setText(text("திதி: கணக்கிட முடியவில்லை", "Tithi: unavailable"));
+            }
+        } else {
+            panchangDetails.setText(text("திதி: இடத் தகவல் தேவை", "Tithi: waiting for location"));
+        }
         String holidayName = null;
         for (PublicHoliday holiday : loadedHolidays) {
             if (selected.toString().equals(holiday.date)) { holidayName = holiday.name; break; }
