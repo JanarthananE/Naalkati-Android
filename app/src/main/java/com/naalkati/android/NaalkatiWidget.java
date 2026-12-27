@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.ArrayList;
 
 public class NaalkatiWidget extends AppWidgetProvider {
 
@@ -150,7 +151,12 @@ public class NaalkatiWidget extends AppWidgetProvider {
             views.setTextViewText(R.id.widgetTithi,
                     (english ? "Tithi: " : "திதி: ") + times.tithi
                     + "\n" + (english ? "Nakshatra: " : "நட்சத்திரம்: ") + times.nakshatra);
-            String festivalText = times.festivals.isEmpty() ? null : String.join(", ", times.festivals);
+            ArrayList<String> visibleFestivals = new ArrayList<>();
+            for (int i = 0; i < times.festivals.size(); i++) {
+                String type = i < times.festivalTypes.size() ? times.festivalTypes.get(i) : null;
+                if (FestivalCategories.isEnabled(store, type)) visibleFestivals.add(times.festivals.get(i));
+            }
+            String festivalText = visibleFestivals.isEmpty() ? null : String.join(", ", visibleFestivals);
             String specialText = holidayName == null ? "" : (english ? "Public holiday: " : "பொது விடுமுறை: ") + holidayName;
             if (festivalText != null) {
                 if (!specialText.isEmpty()) specialText += "\n";
