@@ -56,6 +56,15 @@ public class NaalkatiWidget extends AppWidgetProvider {
         }
     }
 
+    private static String findHoliday(Context context, String country, LocalDate date) {
+        if (country == null) return null;
+        PublicHolidayRepository repository = new PublicHolidayRepository(context);
+        for (PublicHoliday holiday : repository.getCached(country, date.getYear())) {
+            if (date.toString().equals(holiday.date)) return holiday.name;
+        }
+        return null;
+    }
+
     private static void updateWidget(
             Context context,
             AppWidgetManager manager,
@@ -112,13 +121,11 @@ public class NaalkatiWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.widgetTithi,
                 english ? "Tithi: waiting for location" : "திதி: இடத் தகவல் தேவை");
 
-        // Special day information is not yet connected.
-        views.setTextViewText(
-                R.id.widgetSpecial,
-                english
-                        ? "Today's special: Data source not connected"
-                        : "இன்றைய சிறப்பு: தரவு மூலம் இணைக்கப்படவில்லை"
-        );
+        // Cached public holidays remain available offline.
+        String holidayName = findHoliday(context, store.getCountryCode(), today);
+        views.setTextViewText(R.id.widgetSpecial, holidayName == null
+                ? (english ? "No public holiday listed" : "பொது விடுமுறை பட்டியலில் இல்லை")
+                : (english ? "Public holiday: " : "பொது விடுமுறை: ") + holidayName);
 
         // Next day panel shows date only.
         views.setTextViewText(
