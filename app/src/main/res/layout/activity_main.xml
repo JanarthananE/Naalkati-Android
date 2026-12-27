@@ -222,6 +222,12 @@
             android:buttonTint="#D6B46A"
             android:padding="8dp" />
 
+        <Button
+            android:id="@+id/holidayCountryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="விடுமுறை நாட்டைத் தேர்ந்தெடுக்கவும்" />
+
         <TextView
             android:id="@+id/sourceStatus"
             android:layout_width="match_parent"
