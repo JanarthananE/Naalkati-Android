@@ -1,25 +1,31 @@
 # Naalkati implementation status
 
-Status at ZIP creation: **starter source only; not production complete**.
+Status checked: 27 December 2026. This branch is a development build, not a production release.
 
 | Requirement | Status |
 |---|---|
-| Dashboard visual foundation | Implemented starter UI |
-| Home-screen widget visual foundation | Implemented starter UI |
-| Tamil/English toggle | Basic toggle; translations incomplete |
-| Date navigation | Basic day navigation; 100-year boundaries not enforced |
-| GPS permission | Basic permission flow; no active location updates |
-| Manual location | Not implemented |
-| Sunrise/sunset | Approximation only; requires validation |
-| Rahu/Yamagandam/Kuligai | Derived from approximate sunrise/sunset; requires validation |
-| Thirukanitha engine | Not implemented |
+| Dashboard visual foundation | Implemented starter UI; device-size review still required |
+| Home-screen widget | Visual foundation exists; data integration and device verification remain |
+| Tamil/English toggle | Basic labels only; full translation remains |
+| Date navigation | 50-year past/future bounds implemented and unit-tested |
+| Automatic GPS location | Existing permission, cached-location and active update flow retained unchanged; device verification remains |
+| Sunrise/sunset | Approximation only; not certified |
+| Rahu/Yamagandam/Kuligai | Derived from approximate solar times; validation remains |
+| Thirukanitha Panchangam (Tithi/Nakshatra/Yoga/Karana/Rasi) | Not implemented; no values are fabricated |
 | Verified Nalla Neram | Not implemented; correctly marked unverified |
-| Worldwide public holidays | Not implemented |
-| Tamil festivals | Not implemented |
-| Notifications | Not implemented |
-| Offline cache/sync | Not implemented |
-| Widget live location sharing | Not implemented |
-| Automated tests | Not implemented |
-| APK build/test | Not run in this environment |
+| Public holiday provider | Nager.Date v4 fetch/parse/cache adapter added; not yet connected to dashboard, country selection or notifications |
+| Holiday coverage | Provider reports country and first-level subdivision coverage; lower-level district/city holidays are not supplied |
+| Tamil festivals / special-day categories | Not implemented |
+| Notifications | Permission declared; scheduling and preferences not implemented |
+| Offline support | Public holiday response cache added; broader offline data/sync remains |
+| Widget live Panchangam data | Not implemented |
+| Automated tests | Date-range and holiday parsing/country-code tests added; latest CI run pending |
+| APK build / device test | CI build pending; no OnePlus Nord 4 device verification |
 
-The ZIP is useful as an editable Android Studio starting point, but it does not satisfy the full final requirements yet.
+## Important accuracy notes
+
+- Do not describe approximate solar calculations as verified Thirukanitha data.
+- Do not display Nalla Neram as verified until its source and calculations are validated.
+- Public-holiday availability depends on the provider and the selected country/subdivision; it is not a complete district/city-level worldwide calendar.
+- Automatic GPS code has intentionally been left unchanged in this work.
+- The `main` branch remains untouched. Review and merge the development pull request only after validation.
