@@ -56,6 +56,8 @@ public class LocationStore {
 
     public void setHolidayNotificationsEnabled(boolean enabled) { prefs.edit().putBoolean("holiday_notifications", enabled).apply(); }
     public boolean areHolidayNotificationsEnabled() { return prefs.getBoolean("holiday_notifications", false); }
+    public void setFestivalNotificationsEnabled(boolean enabled) { prefs.edit().putBoolean("festival_notifications", enabled).apply(); }
+    public boolean areFestivalNotificationsEnabled() { return prefs.getBoolean("festival_notifications", false); }
 
     public void clear() {
         prefs.edit().clear().apply();
