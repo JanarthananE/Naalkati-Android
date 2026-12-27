@@ -13,7 +13,7 @@ android {
 }
 dependencies {
     implementation 'androidx.core:core:1.15.0'
-    implementation 'io.github.misrilibrary:tithi-engine:5.0.0'
+    implementation 'io.github.ishankgupta95:panchang:5.7.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 }
