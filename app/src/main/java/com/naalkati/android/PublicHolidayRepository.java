@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
  */
 public final class PublicHolidayRepository {
     private static final String PREFS = "naalkati_public_holidays";
-    private static final String BASE_URL = "https://date.nager.at/api/v4/PublicHolidays/";
+    private static final String BASE_URL = "https://nagerholidays.com/api/v4/Holidays/";
     private static final int CONNECT_TIMEOUT_MS = 10000;
     private static final int READ_TIMEOUT_MS = 15000;
 
@@ -108,7 +108,7 @@ public final class PublicHolidayRepository {
 
     private static String download(String country, int year) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(
-                BASE_URL + year + "/" + country).openConnection();
+                BASE_URL + country + "/" + year).openConnection();
         connection.setRequestMethod("GET");
         connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
         connection.setReadTimeout(READ_TIMEOUT_MS);
