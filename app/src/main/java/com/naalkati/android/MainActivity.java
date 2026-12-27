@@ -127,7 +127,7 @@ public class MainActivity extends Activity {
                     requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
                 }
                 HolidayNotificationReceiver.schedule(this);
-            } else {
+            } else if (!locationStore.areFestivalNotificationsEnabled()) {
                 HolidayNotificationReceiver.cancel(this);
             }
         });
