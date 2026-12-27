@@ -13,11 +13,11 @@ Status checked: 27 December 2026. This branch is a development build, not a prod
 | Five angas and Rasi | Sunrise Tithi, Nakshatra, Yoga, Karana and Moon Rasi integrated |
 | Nalla Neram | Daytime Gowri Panchangam auspicious slots displayed as Nalla Neram; independent Jaffna almanac validation remains |
 | Thirukanitha | Not certified. The library documents its Thirukanitham ayanamsa offset as lacking an independent source; app uses Lahiri rather than presenting unverified Thirukanitham as verified |
-| Tamil festivals / special days | Tamil Nadu regional festival rules integrated from the engine; displayed only for 2002–2040, the documented reference-data span. Not a Sri Lanka/Jaffna-specific verified festival calendar; category filters remain |
+| Tamil festivals / special days | Tamil Nadu regional festival rules integrated from the engine; displayed only for 2002–2040, the documented reference-data span. Not a Sri Lanka/Jaffna-specific verified festival calendar; selectable major, lunar, monthly and Sankranti categories filter the dashboard, widget and alerts |
 | Public holidays | Nager.Date v4 connected to dashboard/widget with offline cache; detected country plus user-selectable country override; provider coverage is country/first-level subdivision, not district/city |
-| Notifications | Separate optional public-holiday and Tamil-festival toggles; daily inexact 7:00 AM alarm; boot/timezone rescheduling; Android 13+ notification permission required |
+| Notifications | Separate optional public-holiday and Tamil-festival toggles; major, lunar, monthly and Sankranti categories; daily inexact 7:00 AM alarm; boot/timezone rescheduling; Android 13+ notification permission required |
 | Offline support | Panchang engine runs offline; previously downloaded public holidays are cached. Future holiday years require a connection to populate the cache |
-| Automated tests | Date-range, holiday parsing/country-code, Jaffna five-limb Panchang, Tamil labels and solar timing tests; latest CI build pending |
+| Automated tests | Date-range, holiday parsing/country-code, Jaffna five-limb Panchang, Tamil labels and solar timing tests; latest category-filter CI build pending |
 | APK build / device test | Earlier full-Panchang build succeeded; this latest notification update needs a fresh CI build and OnePlus Nord 4 testing |
 
 ## Accuracy and scope notes
