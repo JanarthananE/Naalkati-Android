@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
     private TextView sectionTitle, calendarHint;
 
     private Button prevDay, nextDay;
-    private CheckBox holidayNotifications;
+    private CheckBox holidayNotifications, festivalNotifications;
     private Button languageButton, locationButton, holidayCountryButton;
 
     private static final int LOCATION_REQ = 42;
@@ -103,6 +103,20 @@ public class MainActivity extends Activity {
         holidayCountryButton = findViewById(R.id.holidayCountryButton);
         holidayCountryButton.setOnClickListener(v -> showHolidayCountryPicker());
         holidayNotifications = findViewById(R.id.holidayNotifications);
+        festivalNotifications = findViewById(R.id.festivalNotifications);
+        festivalNotifications.setChecked(locationStore.areFestivalNotificationsEnabled());
+        festivalNotifications.setOnCheckedChangeListener((button, enabled) -> {
+            locationStore.setFestivalNotificationsEnabled(enabled);
+            if (enabled) {
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 78);
+                }
+                HolidayNotificationReceiver.schedule(this);
+            } else if (!locationStore.areHolidayNotificationsEnabled()) {
+                HolidayNotificationReceiver.cancel(this);
+            }
+        });
         holidayNotifications.setChecked(locationStore.areHolidayNotificationsEnabled());
         holidayNotifications.setOnCheckedChangeListener((button, enabled) -> {
             locationStore.setHolidayNotificationsEnabled(enabled);
@@ -117,7 +131,7 @@ public class MainActivity extends Activity {
                 HolidayNotificationReceiver.cancel(this);
             }
         });
-        if (locationStore.areHolidayNotificationsEnabled()) HolidayNotificationReceiver.schedule(this);
+        if (locationStore.areHolidayNotificationsEnabled() || locationStore.areFestivalNotificationsEnabled()) HolidayNotificationReceiver.schedule(this);
 
         if (locationStore.hasSavedLocation()) {
             lat = locationStore.getLatitude();
@@ -689,6 +703,7 @@ public class MainActivity extends Activity {
         nextDay.setEnabled(CalendarDateRange.canMove(selected, 1, LocalDate.now()));
 
         holidayNotifications.setText(text("பொது விடுமுறை அறிவிப்புகள்", "Public holiday notifications"));
+        festivalNotifications.setText(text("தமிழ் திருநாள் அறிவிப்புகள்", "Tamil festival notifications"));
         String countryName = holidayCountry == null ? text("தெரியவில்லை", "Unknown")
                 : new Locale("", holidayCountry).getDisplayCountry(locale);
         holidayCountryButton.setText(text("விடுமுறை நாடு: ", "Holiday country: ") + countryName);
