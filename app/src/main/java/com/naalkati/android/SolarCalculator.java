@@ -1,7 +1,7 @@
 package com.naalkati.android;
 
 import com.misrilibrary.tithi.Location;
-import com.misrilibrary.tithi.MonthSystem;
+import com.misrilibrary.tithi.model.MonthSystem;
 import com.misrilibrary.tithi.Panchang;
 import com.misrilibrary.tithi.PanchangAt;
 
