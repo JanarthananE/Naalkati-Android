@@ -84,6 +84,16 @@
             android:layout_height="1dp"
             android:background="#8D795B"/>
 
+        <TextView
+            android:id="@+id/widgetTithi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="திதி: --"
+            android:textColor="#FFF3DD"
+            android:textSize="13sp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"/>
+
         <!-- Special day -->
         <TextView
             android:id="@+id/widgetSpecial"
