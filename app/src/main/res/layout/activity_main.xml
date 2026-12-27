@@ -242,6 +242,12 @@
             android:layout_height="wrap_content"
             android:text="விடுமுறை நாட்டைத் தேர்ந்தெடுக்கவும்" />
 
+        <Button
+            android:id="@+id/holidayRegionButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="விடுமுறைப் பகுதியைத் தேர்ந்தெடுக்கவும்" />
+
         <TextView
             android:id="@+id/sourceStatus"
             android:layout_width="match_parent"
