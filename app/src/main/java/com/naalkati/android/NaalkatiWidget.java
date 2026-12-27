@@ -108,6 +108,10 @@ public class NaalkatiWidget extends AppWidgetProvider {
                 "🌕"
         );
 
+        // Sunrise-based tithi is calculated by the astronomy engine when coordinates exist.
+        views.setTextViewText(R.id.widgetTithi,
+                english ? "Tithi: waiting for location" : "திதி: இடத் தகவல் தேவை");
+
         // Special day information is not yet connected.
         views.setTextViewText(
                 R.id.widgetSpecial,
@@ -142,6 +146,15 @@ public class NaalkatiWidget extends AppWidgetProvider {
                             longitude,
                             ZoneId.systemDefault()
                     );
+            try {
+                String tithi = PanchangEngine.tithi(
+                        today, latitude, longitude, ZoneId.systemDefault(), locale);
+                views.setTextViewText(R.id.widgetTithi,
+                        (english ? "Tithi: " : "திதி: ") + tithi);
+            } catch (RuntimeException calculationError) {
+                views.setTextViewText(R.id.widgetTithi,
+                        english ? "Tithi: unavailable" : "திதி: கிடைக்கவில்லை");
+            }
 
             views.setTextViewText(
                     R.id.widgetSun,
@@ -173,6 +186,8 @@ public class NaalkatiWidget extends AppWidgetProvider {
                             ? "Detecting device location..."
                             : "சாதனத்தின் இடம் கண்டறியப்படுகிறது..."
             );
+            views.setTextViewText(R.id.widgetTithi,
+                    english ? "Tithi: waiting for location" : "திதி: இடத் தகவல் தேவை");
 
             views.setTextViewText(
                     R.id.widgetSun,
