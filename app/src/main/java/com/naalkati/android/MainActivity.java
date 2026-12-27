@@ -606,6 +606,7 @@ public class MainActivity extends Activity {
                 "Refresh location"
         ));
 
+        SolarCalculator.DayTimes dailyTimes = null;
         if (locationStore.hasSavedLocation()) {
 
             location.setText(locationStore.getLabel());
@@ -613,13 +614,8 @@ public class MainActivity extends Activity {
             lat = locationStore.getLatitude();
             lon = locationStore.getLongitude();
 
-            SolarCalculator.DayTimes times =
-                    SolarCalculator.calculate(
-                            selected,
-                            lat,
-                            lon,
-                            zone
-                    );
+            dailyTimes = SolarCalculator.calculate(selected, lat, lon, zone, locale);
+            SolarCalculator.DayTimes times = dailyTimes;
 
             tile(R.id.sunriseTile,
                     text("சூரிய உதயம்", "Sunrise"),
@@ -659,34 +655,36 @@ public class MainActivity extends Activity {
                     text("குளிகை", "Kuligai"), "--");
         }
 
-        tile(R.id.nallaTile,
-                text("நல்ல நேரம்", "Nalla Neram"),
-                text("சரிபார்க்கப்படவில்லை", "Not verified"));
+        tile(R.id.nallaTile, text("நல்ல நேரம் (கௌரி)", "Nalla Neram (Gowri)"),
+                dailyTimes == null ? "—" : dailyTimes.nallaNeram);
 
-        if (locationStore.hasSavedLocation()) {
-            try {
-                String tithi = PanchangEngine.tithi(selected, lat, lon, zone, locale);
-                panchangDetails.setText(text("திதி: ", "Tithi: ") + tithi
-                        + text("\nமற்ற பஞ்சாங்க உறுப்புகள் சரிபார்ப்பில் உள்ளன.",
-                               "\nOther Panchang limbs await validated integration."));
-            } catch (RuntimeException calculationError) {
-                panchangDetails.setText(text("திதி: கணக்கிட முடியவில்லை", "Tithi: unavailable"));
-            }
+        if (dailyTimes != null) {
+            panchangDetails.setText(text("திதி: ", "Tithi: ") + dailyTimes.tithi
+                    + "\n" + text("நட்சத்திரம்: ", "Nakshatra: ") + dailyTimes.nakshatra
+                    + "\n" + text("யோகம்: ", "Yoga: ") + dailyTimes.yoga
+                    + "\n" + text("கரணம்: ", "Karana: ") + dailyTimes.karana
+                    + "\n" + text("ராசி: ", "Rasi: ") + dailyTimes.rasi);
         } else {
-            panchangDetails.setText(text("திதி: இடத் தகவல் தேவை", "Tithi: waiting for location"));
+            panchangDetails.setText(text("பஞ்சாங்கம்: இடத் தகவல் தேவை", "Panchang: waiting for location"));
         }
         String holidayName = null;
         for (PublicHoliday holiday : loadedHolidays) {
             if (selected.toString().equals(holiday.date)) { holidayName = holiday.name; break; }
         }
-        if (holidayName != null) specialDay.setText(text("பொது விடுமுறை: ", "Public holiday: ") + holidayName);
-        else specialDay.setText(text("இந்த தேதிக்கு பொது விடுமுறை பட்டியலிடப்படவில்லை", "No public holiday listed for this date"));
+        List<String> specialItems = new ArrayList<>();
+        if (holidayName != null) specialItems.add(text("பொது விடுமுறை: ", "Public holiday: ") + holidayName);
+        if (dailyTimes != null && !dailyTimes.festivals.isEmpty()) {
+            specialItems.add(text("திருநாள்: ", "Festival: ") + String.join(", ", dailyTimes.festivals));
+        }
+        specialDay.setText(specialItems.isEmpty()
+                ? text("இந்த தேதிக்கு பொது விடுமுறை அல்லது திருநாள் பட்டியலிடப்படவில்லை",
+                       "No public holiday or festival is listed for this date")
+                : android.text.TextUtils.join("\n", specialItems));
 
         sourceStatus.setText(text(
-                "திதி கணக்கீடு இணைக்கப்பட்டுள்ளது. மற்ற பஞ்சாங்க உறுப்புகள் மற்றும் நல்ல நேரம் இன்னும் சரிபார்க்கப்படவில்லை. விடுமுறை தரவு நாட்டைப் பொறுத்தது.",
-                "Tithi is integrated. Other Panchang limbs and Nalla Neram remain unverified. Holiday availability depends on country coverage."
+                "முழு பஞ்சாங்கம் லஹிரி அயனாம்சத்தில் கணக்கிடப்படுகிறது. திருக்கணிதம் அயனாம்சத்தின் வெளிப்புற சரிபார்ப்பு தேவை; கௌரி நேரங்கள் கணக்கீட்டு அடிப்படையிலானவை.",
+                "Full Panchang is calculated with Lahiri ayanamsa. The Thirukanitham offset still needs independent verification; Gowri timings are engine-derived."
         ));
-
         prevDay.setEnabled(CalendarDateRange.canMove(selected, -1, LocalDate.now()));
         nextDay.setEnabled(CalendarDateRange.canMove(selected, 1, LocalDate.now()));
 
