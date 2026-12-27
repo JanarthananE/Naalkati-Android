@@ -24,7 +24,7 @@ public final class NotificationHelper {
             if (manager != null && manager.getNotificationChannel(CHANNEL_ID) == null) {
                 manager.createNotificationChannel(new NotificationChannel(
                         CHANNEL_ID,
-                        context.getString(R.string.notification_channel_name),
+                        "Naalkati • Daily observances",
                         NotificationManager.IMPORTANCE_DEFAULT));
             }
         }
