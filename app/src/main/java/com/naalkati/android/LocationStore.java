@@ -51,6 +51,9 @@ public class LocationStore {
     public void saveCountryCode(String countryCode) { if (countryCode != null && countryCode.matches("(?i)[a-z]{2}")) prefs.edit().putString(KEY_COUNTRY, countryCode.toUpperCase(java.util.Locale.ROOT)).apply(); }
     public String getCountryCode() { return prefs.getString(KEY_COUNTRY, null); }
 
+    public void setHolidayNotificationsEnabled(boolean enabled) { prefs.edit().putBoolean("holiday_notifications", enabled).apply(); }
+    public boolean areHolidayNotificationsEnabled() { return prefs.getBoolean("holiday_notifications", false); }
+
     public void clear() {
         prefs.edit().clear().apply();
     }
