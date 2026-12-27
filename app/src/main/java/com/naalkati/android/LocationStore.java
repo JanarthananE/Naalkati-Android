@@ -14,6 +14,7 @@ public class LocationStore {
     private static final String KEY_SELECTED = "is_selected";
     private static final String KEY_COUNTRY = "country_code";
     private static final String KEY_COUNTRY_OVERRIDE = "holiday_country_override";
+    private static final String KEY_SUBDIVISION = "holiday_subdivision";
 
     private final SharedPreferences prefs;
 
@@ -53,6 +54,8 @@ public class LocationStore {
     public void saveSelectedHolidayCountryCode(String countryCode) { if (countryCode != null && countryCode.matches("(?i)[a-z]{2}")) prefs.edit().putString(KEY_COUNTRY, countryCode.toUpperCase(java.util.Locale.ROOT)).putBoolean(KEY_COUNTRY_OVERRIDE, true).apply(); }
     public String getCountryCode() { return prefs.getString(KEY_COUNTRY, null); }
     public boolean isHolidayCountryOverridden() { return prefs.getBoolean(KEY_COUNTRY_OVERRIDE, false); }
+    public void saveSelectedSubdivision(String code) { prefs.edit().putString(KEY_SUBDIVISION, code).apply(); }
+    public String getSelectedSubdivision() { return prefs.getString(KEY_SUBDIVISION, null); }
 
     public void setHolidayNotificationsEnabled(boolean enabled) { prefs.edit().putBoolean("holiday_notifications", enabled).apply(); }
     public boolean areHolidayNotificationsEnabled() { return prefs.getBoolean("holiday_notifications", false); }
