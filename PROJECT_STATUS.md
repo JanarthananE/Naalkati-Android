@@ -15,10 +15,10 @@ Status checked: 27 December 2026. This branch is a development build, not a prod
 | Thirukanitha | Not certified. The library documents its Thirukanitham ayanamsa offset as lacking an independent source; app uses Lahiri rather than presenting unverified Thirukanitham as verified |
 | Tamil festivals / special days | Tamil Nadu regional festival rules integrated from the engine; displayed only for 2002–2040, the documented reference-data span. Not a Sri Lanka/Jaffna-specific verified festival calendar; selectable major, lunar, monthly and Sankranti categories filter the dashboard, widget and alerts |
 | Public holidays | Nager.Date v4 connected to dashboard/widget with offline cache; detected country plus user-selectable country override; provider coverage is country/first-level subdivision, not district/city |
-| Notifications | Separate optional public-holiday and Tamil-festival toggles; major, lunar, monthly and Sankranti categories; daily inexact 7:00 AM alarm; boot/timezone rescheduling; Android 13+ notification permission required |
+| Notifications | Separate public-holiday and Tamil-festival toggles; category filters; daily inexact 7:00 AM reminder; reschedules after reboot, date, clock and timezone changes; Android 13+ permission feedback; shared notification channel, tap-to-open action and in-app test-notification button. OnePlus delivery/battery-policy verification remains |
 | Offline support | Panchang engine runs offline; previously downloaded public holidays are cached. Future holiday years require a connection to populate the cache |
-| Automated tests | Date-range, holiday parsing/country-code, Jaffna five-limb Panchang, Tamil labels and solar timing tests; latest category-filter CI build pending |
-| APK build / device test | Earlier full-Panchang build succeeded; this latest notification update needs a fresh CI build and OnePlus Nord 4 testing |
+| Automated tests | Date-range, holiday parsing/country-code, Jaffna five-limb Panchang, Tamil labels and solar timing tests; latest notification changes require CI verification |
+| APK build / device test | Notification-enhanced build is awaiting CI; OnePlus Nord 4 / Android 16 real-device notification and widget testing remains |
 
 ## Accuracy and scope notes
 
