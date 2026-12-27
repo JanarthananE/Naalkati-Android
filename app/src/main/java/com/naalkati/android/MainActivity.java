@@ -1,626 +1,225 @@
-
-package com.naalkati.android;
-
-import android.Manifest;
-import android.app.Activity;
-import android.content.pm.PackageManager;
-import android.location.Address;
-import android.location.Geocoder;
-import android.location.Location;
-import android.location.LocationListener;
-import android.location.LocationManager;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.widget.Button;
-import android.widget.TextView;
-import android.view.View;
-
-import androidx.core.app.ActivityCompat;
-
-import java.io.IOException;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.format.TextStyle;
-import java.util.List;
-import java.util.Locale;
-
-public class MainActivity extends Activity {
-
-    private LocalDate selected = LocalDate.now();
-    private LocalDate lastToday = LocalDate.now();
-
-    private double lat = 0;
-    private double lon = 0;
-
-    private boolean english = false;
-
-    private TextView dateText, weekday, location;
-    private TextView specialDay, sourceStatus;
-    private TextView sectionTitle, calendarHint;
-
-    private Button prevDay, nextDay;
-    private Button languageButton, locationButton;
-
-    private static final int LOCATION_REQ = 42;
-    private static final long LOCATION_TIMEOUT = 20000;
-    private static final long MAX_CACHE_AGE = 10 * 60 * 1000;
-
-    private final Locale tamilLocale = new Locale("ta", "IN");
-
-    private LocationStore locationStore;
-    private LocationManager locationManager;
-
-    private final Handler handler =
-            new Handler(Looper.getMainLooper());
-
-    private LocationListener gpsListener;
-    private Runnable gpsTimeout;
-
-    @Override
-    public void onCreate(Bundle b) {
-        super.onCreate(b);
-
-        setContentView(R.layout.activity_main);
-
-        locationStore = new LocationStore(this);
-        english = locationStore.isEnglish();
-
-        locationManager = (LocationManager)
-                getSystemService(LOCATION_SERVICE);
-
-        dateText = findViewById(R.id.dateText);
-        weekday = findViewById(R.id.weekday);
-        location = findViewById(R.id.location);
-
-        specialDay = findViewById(R.id.specialDay);
-        sourceStatus = findViewById(R.id.sourceStatus);
-
-        sectionTitle = findViewById(R.id.sectionTitle);
-        calendarHint = findViewById(R.id.calendarHint);
-
-        prevDay = findViewById(R.id.prevDay);
-        nextDay = findViewById(R.id.nextDay);
-
-        languageButton = findViewById(R.id.languageButton);
-        locationButton = findViewById(R.id.locationButton);
-
-        if (locationStore.hasSavedLocation()) {
-            lat = locationStore.getLatitude();
-            lon = locationStore.getLongitude();
-        }
-
-        prevDay.setOnClickListener(v -> {
-            if (CalendarDateRange.canMove(selected, -1, LocalDate.now())) {
-                selected = selected.minusDays(1);
-                render();
-            }
-        });
-
-        nextDay.setOnClickListener(v -> {
-            if (CalendarDateRange.canMove(selected, 1, LocalDate.now())) {
-                selected = selected.plusDays(1);
-                render();
-            }
-        });
-
-        languageButton.setOnClickListener(v -> {
-            english = !english;
-            locationStore.saveLanguage(english);
-            render();
-            NaalkatiWidget.updateAll(this);
-        });
-
-        // Button now retries automatic GPS detection.
-        locationButton.setOnClickListener(v ->
-                requestGpsLocation());
-
-        render();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        LocalDate today = LocalDate.now();
-        if (selected.equals(lastToday)) selected = today;
-        lastToday = today;
-        render();
-        requestGpsLocation();
-    }
-
-    @Override
-    protected void onPause() {
-        stopGpsUpdates();
-        super.onPause();
-    }
-
-    private Locale currentLocale() {
-        return english ? Locale.ENGLISH : tamilLocale;
-    }
-
-    private String text(String tamil, String englishText) {
-        return english ? englishText : tamil;
-    }
-
-    private boolean hasLocationPermission() {
-
-        return ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED
-                || ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED;
-    }
-
-    private void requestGpsLocation() {
-
-        if (!hasLocationPermission()) {
-
-            location.setText(text(
-                    "இட அனுமதி கோரப்படுகிறது...",
-                    "Requesting location permission..."
-            ));
-
-            ActivityCompat.requestPermissions(
-                    this,
-                    new String[]{
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                    },
-                    LOCATION_REQ
-            );
-
-            return;
-        }
-
-        if (locationManager == null) {
-            showLocationError();
-            return;
-        }
-
-        location.setText(text(
-                "உங்கள் தற்போதைய இடத்தைக் கண்டறிகிறது...",
-                "Detecting your current location..."
-        ));
-
-        try {
-
-            Location last = getLastKnownLocation();
-
-            if (last != null) {
-
-                long age = System.currentTimeMillis()
-                        - last.getTime();
-
-                // Use a recent cached location immediately.
-                if (age >= 0 && age < MAX_CACHE_AGE) {
-
-                    saveLocation(
-                            last.getLatitude(),
-                            last.getLongitude()
-                    );
-
-                    return;
-                }
-            }
-
-            List<String> providers =
-                    locationManager.getProviders(true);
-
-            boolean requested = false;
-
-            for (String provider : providers) {
-
-                if (!provider.equals(
-                        LocationManager.GPS_PROVIDER)
-                        && !provider.equals(
-                        LocationManager.NETWORK_PROVIDER)) {
-                    continue;
-                }
-
-                try {
-                    locationManager.requestLocationUpdates(
-                            provider,
-                            1000,
-                            0,
-                            getGpsListener(),
-                            Looper.getMainLooper()
-                    );
-
-                    requested = true;
-
-                } catch (SecurityException ignored) {
-                } catch (IllegalArgumentException ignored) {
-                }
-            }
-
-            if (!requested) {
-                showLocationError();
-                return;
-            }
-
-            gpsTimeout = () -> {
-
-                stopGpsUpdates();
-
-                Location fallback = getLastKnownLocation();
-
-                if (fallback != null) {
-
-                    saveLocation(
-                            fallback.getLatitude(),
-                            fallback.getLongitude()
-                    );
-
-                } else {
-                    showLocationError();
-                }
-            };
-
-            handler.postDelayed(
-                    gpsTimeout,
-                    LOCATION_TIMEOUT
-            );
-
-        } catch (SecurityException e) {
-            showLocationError();
-        }
-    }
-
-    private LocationListener getGpsListener() {
-
-        if (gpsListener == null) {
-
-            gpsListener = new LocationListener() {
-
-                @Override
-                public void onLocationChanged(Location newLocation) {
-
-                    stopGpsUpdates();
-
-                    saveLocation(
-                            newLocation.getLatitude(),
-                            newLocation.getLongitude()
-                    );
-                }
-            };
-        }
-
-        return gpsListener;
-    }
-
-    private Location getLastKnownLocation() {
-
-        if (!hasLocationPermission()
-                || locationManager == null) {
-            return null;
-        }
-
-        try {
-
-            Location best = null;
-
-            for (String provider :
-                    locationManager.getProviders(true)) {
-
-                if (!provider.equals(
-                        LocationManager.GPS_PROVIDER)
-                        && !provider.equals(
-                        LocationManager.NETWORK_PROVIDER)) {
-                    continue;
-                }
-
-                Location candidate =
-                        locationManager.getLastKnownLocation(
-                                provider);
-
-                if (candidate != null
-                        && (best == null
-                        || candidate.getTime() > best.getTime())) {
-
-                    best = candidate;
-                }
-            }
-
-            return best;
-
-        } catch (SecurityException e) {
-            return null;
-        }
-    }
-
-    private void saveLocation(
-            double latitude,
-            double longitude) {
-
-        lat = latitude;
-        lon = longitude;
-
-        String label = String.format(
-                Locale.US,
-                "%.4f, %.4f",
-                latitude,
-                longitude
-        );
-
-        // Save coordinates immediately.
-        locationStore.save(lat, lon, label);
-
-        location.setText(label);
-
-        render();
-
-        NaalkatiWidget.updateAll(this);
-
-        // Resolve the city/town name in the background.
-        resolveLocationName(latitude, longitude);
-    }
-
-    private void resolveLocationName(
-            double latitude,
-            double longitude) {
-
-        if (!Geocoder.isPresent()) {
-            return;
-        }
-
-        new Thread(() -> {
-
-            String label = null;
-
-            try {
-
-                Geocoder geocoder =
-                        new Geocoder(this, Locale.getDefault());
-
-                List<Address> addresses =
-                        geocoder.getFromLocation(
-                                latitude,
-                                longitude,
-                                1
-                        );
-
-                if (addresses != null && !addresses.isEmpty()) {
-
-                    Address address = addresses.get(0);
-
-                    if (address.getLocality() != null) {
-                        label = address.getLocality();
-
-                    } else if (address.getSubAdminArea() != null) {
-                        label = address.getSubAdminArea();
-
-                    } else if (address.getAdminArea() != null) {
-                        label = address.getAdminArea();
-                    }
-                }
-
-            } catch (IOException | IllegalArgumentException ignored) {
-            }
-
-            if (label != null && !label.trim().isEmpty()) {
-
-                final String finalLabel = label;
-
-                runOnUiThread(() -> {
-
-                    locationStore.save(
-                            latitude,
-                            longitude,
-                            finalLabel
-                    );
-
-                    location.setText(finalLabel);
-
-                    NaalkatiWidget.updateAll(this);
-                });
-            }
-
-        }).start();
-    }
-
-    private void showLocationError() {
-
-        location.setText(text(
-                "இடம் கிடைக்கவில்லை. சாதனத்தின் Location சேவையை இயக்கவும்.",
-                "Location unavailable. Please enable device location services."
-        ));
-
-        if (locationStore.hasSavedLocation()) {
-            lat = locationStore.getLatitude();
-            lon = locationStore.getLongitude();
-        }
-
-        render();
-    }
-
-    private void stopGpsUpdates() {
-
-        if (gpsTimeout != null) {
-            handler.removeCallbacks(gpsTimeout);
-            gpsTimeout = null;
-        }
-
-        if (gpsListener != null
-                && locationManager != null) {
-
-            try {
-                locationManager.removeUpdates(gpsListener);
-            } catch (SecurityException ignored) {
-            }
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(
-            int requestCode,
-            String[] permissions,
-            int[] results) {
-
-        super.onRequestPermissionsResult(
-                requestCode,
-                permissions,
-                results
-        );
-
-        if (requestCode == LOCATION_REQ) {
-
-            if (hasLocationPermission()) {
-                requestGpsLocation();
-
-            } else {
-                location.setText(text(
-                        "இட அனுமதி வழங்கப்படவில்லை",
-                        "Location permission was not granted"
-                ));
-            }
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        stopGpsUpdates();
-        super.onDestroy();
-    }
-
-    private void render() {
-
-        Locale locale = currentLocale();
-
-        ZoneId zone = ZoneId.systemDefault();
-
-        DateTimeFormatter dateFormatter =
-                DateTimeFormatter.ofPattern(
-                        "d MMMM uuuu",
-                        locale
-                );
-
-        dateText.setText(selected.format(dateFormatter));
-
-        weekday.setText(
-                selected.getDayOfWeek().getDisplayName(
-                        TextStyle.FULL,
-                        locale
-                )
-        );
-
-        sectionTitle.setText(text(
-                "இன்றைய பஞ்சாங்கம்",
-                "DAILY PANCHANGAM"
-        ));
-
-        prevDay.setContentDescription(text(
-                "முந்தைய நாள்",
-                "Previous day"
-        ));
-
-        nextDay.setContentDescription(text(
-                "அடுத்த நாள்",
-                "Next day"
-        ));
-
-        languageButton.setText(
-                text("ENGLISH", "தமிழ்")
-        );
-
-        locationButton.setText(text(
-                "இடத்தைப் புதுப்பிக்கவும்",
-                "Refresh location"
-        ));
-
-        if (locationStore.hasSavedLocation()) {
-
-            location.setText(locationStore.getLabel());
-
-            lat = locationStore.getLatitude();
-            lon = locationStore.getLongitude();
-
-            SolarCalculator.DayTimes times =
-                    SolarCalculator.calculate(
-                            selected,
-                            lat,
-                            lon,
-                            zone
-                    );
-
-            tile(R.id.sunriseTile,
-                    text("சூரிய உதயம்", "Sunrise"),
-                    times.sunrise);
-
-            tile(R.id.sunsetTile,
-                    text("சூரிய அஸ்தமனம்", "Sunset"),
-                    times.sunset);
-
-            tile(R.id.rahuTile,
-                    text("ராகு காலம்", "Rahu Kalam"),
-                    times.rahu);
-
-            tile(R.id.yamaTile,
-                    text("எமகண்டம்", "Yamagandam"),
-                    times.yama);
-
-            tile(R.id.kuligaiTile,
-                    text("குளிகை", "Kuligai"),
-                    times.kuligai);
-
-        } else {
-
-            tile(R.id.sunriseTile,
-                    text("சூரிய உதயம்", "Sunrise"), "--");
-
-            tile(R.id.sunsetTile,
-                    text("சூரிய அஸ்தமனம்", "Sunset"), "--");
-
-            tile(R.id.rahuTile,
-                    text("ராகு காலம்", "Rahu Kalam"), "--");
-
-            tile(R.id.yamaTile,
-                    text("எமகண்டம்", "Yamagandam"), "--");
-
-            tile(R.id.kuligaiTile,
-                    text("குளிகை", "Kuligai"), "--");
-        }
-
-        tile(R.id.nallaTile,
-                text("நல்ல நேரம்", "Nalla Neram"),
-                text("சரிபார்க்கப்படவில்லை", "Not verified"));
-
-        specialDay.setText(text(
-                "சிறப்பு நாள் / விடுமுறை: தரவு மூலம் இணைக்கப்படவில்லை",
-                "Special day / holiday: data source not connected"
-        ));
-
-        sourceStatus.setText(text(
-                "திருக்கணித இயந்திரம், சரிபார்க்கப்பட்ட நல்ல நேரம் மற்றும் உலகளாவிய விடுமுறை தரவு இன்னும் இணைக்கப்படவில்லை.",
-                "Thirukanitha engine, verified Nalla Neram and worldwide holiday provider are not configured."
-        ));
-
-        prevDay.setEnabled(CalendarDateRange.canMove(selected, -1, LocalDate.now()));
-        nextDay.setEnabled(CalendarDateRange.canMove(selected, 1, LocalDate.now()));
-
-        calendarHint.setText(text(
-                "தேதியை மாற்ற இடது அல்லது வலது அம்புகளைப் பயன்படுத்தவும். கடந்த 50 ஆண்டுகள் மற்றும் அடுத்த 50 ஆண்டுகள்.",
-                "Use the arrows to browse dates. 50 years in the past and 50 years ahead."
-        ));
-    }
-
-    private void tile(
-            int id,
-            String title,
-            String value) {
-
-        View view = findViewById(id);
-
-        TextView titleView =
-                view.findViewById(R.id.tileTitle);
-
-        TextView valueView =
-                view.findViewById(R.id.tileValue);
-
-        titleView.setText(title);
-        valueView.setText(value);
-    }
-}
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#101A2A"
+    android:fillViewport="true"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp">
+
+        <TextView
+            android:id="@+id/brand"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="நாள்காட்டி  •  NAALKATI"
+            android:textColor="#E4C77D"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:padding="8dp" />
+
+        <TextView
+            android:id="@+id/location"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="இடம் கண்டறியப்படுகிறது…"
+            android:textColor="#D8DCE4"
+            android:textSize="13sp"
+            android:gravity="center"
+            android:padding="6dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingTop="12dp"
+            android:paddingBottom="8dp">
+
+            <Button
+                android:id="@+id/prevDay"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="‹"
+                android:textSize="25sp"
+                android:contentDescription="Previous day" />
+
+            <TextView
+                android:id="@+id/dateText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="இன்றைய நாள்"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/nextDay"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="›"
+                android:textSize="25sp"
+                android:contentDescription="Next day" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/weekday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#D6B46A"
+            android:textSize="16sp"
+            android:gravity="center"
+            android:paddingBottom="16dp" />
+
+        <TextView
+            android:id="@+id/sectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="இன்றைய பஞ்சாங்கம்"
+            android:textColor="#E4C77D"
+            android:textStyle="bold"
+            android:textSize="17sp"
+            android:paddingTop="8dp"
+            android:paddingBottom="12dp" />
+
+        <!-- Row 1 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <include
+                android:id="@+id/sunriseTile"
+                layout="@layout/info_tile"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+
+            <include
+                android:id="@+id/sunsetTile"
+                layout="@layout/info_tile"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- Row 2 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <include
+                android:id="@+id/rahuTile"
+                layout="@layout/info_tile"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+
+            <include
+                android:id="@+id/yamaTile"
+                layout="@layout/info_tile"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- Row 3 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <include
+                android:id="@+id/kuligaiTile"
+                layout="@layout/info_tile"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+
+            <include
+                android:id="@+id/nallaTile"
+                layout="@layout/info_tile"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/specialDay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:padding="16dp"
+            android:background="@drawable/naalkati_panel"
+            android:text="சிறப்பு நாள் / விடுமுறை: தரவு மூலம் இணைக்கப்படவில்லை"
+            android:textColor="#F1E7D0"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:paddingTop="14dp"
+            android:paddingBottom="8dp">
+
+            <Button
+                android:id="@+id/languageButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:minWidth="0dp"
+                android:text="English" />
+
+            <Button
+                android:id="@+id/locationButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:minWidth="76dp"
+                android:text="GPS" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/sourceStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#AAB4C4"
+            android:textSize="12sp"
+            android:padding="10dp"
+            android:lineSpacingExtra="3dp"
+            android:text="திருக்கணிதம் மற்றும் சரிபார்க்கப்பட்ட தரவு மூலம் இன்னும் இணைக்கப்படவில்லை." />
+
+        <TextView
+            android:id="@+id/calendarHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="தேதியை மாற்ற இடது அல்லது வலது அம்புகளைப் பயன்படுத்தவும்."
+            android:textColor="#AAB4C4"
+            android:textSize="12sp"
+            android:padding="8dp" />
+
+    </LinearLayout>
+</ScrollView>
