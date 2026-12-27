@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.TextView;
 import android.view.View;
 
@@ -47,6 +48,7 @@ public class MainActivity extends Activity {
     private TextView sectionTitle, calendarHint;
 
     private Button prevDay, nextDay;
+    private CheckBox holidayNotifications;
     private Button languageButton, locationButton;
 
     private static final int LOCATION_REQ = 42;
@@ -95,6 +97,22 @@ public class MainActivity extends Activity {
 
         languageButton = findViewById(R.id.languageButton);
         locationButton = findViewById(R.id.locationButton);
+        holidayNotifications = findViewById(R.id.holidayNotifications);
+        holidayNotifications.setChecked(locationStore.areHolidayNotificationsEnabled());
+        holidayNotifications.setOnCheckedChangeListener((button, enabled) -> {
+            locationStore.setHolidayNotificationsEnabled(enabled);
+            if (enabled) {
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
+                }
+                HolidayNotificationReceiver.schedule(this);
+            } else {
+                HolidayNotificationReceiver.cancel(this);
+            }
+        });
+        if (locationStore.areHolidayNotificationsEnabled()) HolidayNotificationReceiver.schedule(this);
 
         if (locationStore.hasSavedLocation()) {
             lat = locationStore.getLatitude();
@@ -643,6 +661,8 @@ public class MainActivity extends Activity {
 
         prevDay.setEnabled(CalendarDateRange.canMove(selected, -1, LocalDate.now()));
         nextDay.setEnabled(CalendarDateRange.canMove(selected, 1, LocalDate.now()));
+
+        holidayNotifications.setText(text("பொது விடுமுறை அறிவிப்புகள்", "Public holiday notifications"));
 
         calendarHint.setText(text(
                 "தேதியை மாற்ற இடது அல்லது வலது அம்புகளைப் பயன்படுத்தவும். கடந்த 50 ஆண்டுகள் மற்றும் அடுத்த 50 ஆண்டுகள்.",
