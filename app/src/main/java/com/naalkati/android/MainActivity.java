@@ -3,6 +3,7 @@ package com.naalkati.android;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.pm.PackageManager;
 import android.location.Address;
 import android.location.Geocoder;
@@ -26,6 +27,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -49,7 +52,7 @@ public class MainActivity extends Activity {
 
     private Button prevDay, nextDay;
     private CheckBox holidayNotifications;
-    private Button languageButton, locationButton;
+    private Button languageButton, locationButton, holidayCountryButton;
 
     private static final int LOCATION_REQ = 42;
     private static final long LOCATION_TIMEOUT = 20000;
@@ -97,6 +100,8 @@ public class MainActivity extends Activity {
 
         languageButton = findViewById(R.id.languageButton);
         locationButton = findViewById(R.id.locationButton);
+        holidayCountryButton = findViewById(R.id.holidayCountryButton);
+        holidayCountryButton.setOnClickListener(v -> showHolidayCountryPicker());
         holidayNotifications = findViewById(R.id.holidayNotifications);
         holidayNotifications.setChecked(locationStore.areHolidayNotificationsEnabled());
         holidayNotifications.setOnCheckedChangeListener((button, enabled) -> {
@@ -523,6 +528,25 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    private void showHolidayCountryPicker() {
+        String[] codes = Locale.getISOCountries();
+        Arrays.sort(codes, Comparator.comparing(code -> new Locale("", code).getDisplayCountry(currentLocale())));
+        String[] names = new String[codes.length];
+        for (int i = 0; i < codes.length; i++) names[i] = new Locale("", codes[i]).getDisplayCountry(currentLocale());
+        new AlertDialog.Builder(this)
+                .setTitle(text("பொது விடுமுறை நாடு", "Public holiday country"))
+                .setItems(names, (dialog, which) -> {
+                    holidayCountry = codes[which];
+                    locationStore.saveSelectedHolidayCountryCode(holidayCountry);
+                    holidayYearLoaded = -1;
+                    loadedHolidays.clear();
+                    loadPublicHolidays(selected.getYear());
+                    render();
+                })
+                .setNegativeButton(text("ரத்து", "Cancel"), null)
+                .show();
+    }
+
     private void loadPublicHolidays(int year) {
         if (holidayRepository == null || holidayCountry == null || !holidayCountry.matches("(?i)[a-z]{2}")) return;
         if (holidayYearLoaded == year) return;
@@ -665,6 +689,9 @@ public class MainActivity extends Activity {
         nextDay.setEnabled(CalendarDateRange.canMove(selected, 1, LocalDate.now()));
 
         holidayNotifications.setText(text("பொது விடுமுறை அறிவிப்புகள்", "Public holiday notifications"));
+        String countryName = holidayCountry == null ? text("தெரியவில்லை", "Unknown")
+                : new Locale("", holidayCountry).getDisplayCountry(locale);
+        holidayCountryButton.setText(text("விடுமுறை நாடு: ", "Holiday country: ") + countryName);
 
         calendarHint.setText(text(
                 "தேதியை மாற்ற இடது அல்லது வலது அம்புகளைப் பயன்படுத்தவும். கடந்த 50 ஆண்டுகள் மற்றும் அடுத்த 50 ஆண்டுகள்.",
