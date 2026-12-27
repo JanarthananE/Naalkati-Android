@@ -5,6 +5,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.pm.PackageManager;
+import android.content.Intent;
+import android.provider.Settings;
 import android.location.Address;
 import android.location.Geocoder;
 import android.location.Location;
@@ -54,7 +56,8 @@ public class MainActivity extends Activity {
     private Button prevDay, nextDay;
     private CheckBox holidayNotifications, festivalNotifications;
     private CheckBox categoryMajor, categoryLunar, categoryMonthly, categorySankranti;
-    private Button languageButton, locationButton, holidayCountryButton, holidayRegionButton;
+    private Button languageButton, locationButton, holidayCountryButton, holidayRegionButton, notificationTestButton;
+    private static final int NOTIFICATION_TEST_REQ = 79;
 
     private static final int LOCATION_REQ = 42;
     private static final long LOCATION_TIMEOUT = 20000;
@@ -106,6 +109,8 @@ public class MainActivity extends Activity {
         holidayCountryButton.setOnClickListener(v -> showHolidayCountryPicker());
         holidayRegionButton = findViewById(R.id.holidayRegionButton);
         holidayRegionButton.setOnClickListener(v -> showHolidayRegionPicker());
+        notificationTestButton = findViewById(R.id.notificationTestButton);
+        notificationTestButton.setOnClickListener(v -> testNotifications());
         categoryMajor = findViewById(R.id.categoryMajor);
         categoryLunar = findViewById(R.id.categoryLunar);
         categoryMonthly = findViewById(R.id.categoryMonthly);
@@ -537,16 +542,61 @@ public class MainActivity extends Activity {
         );
 
         if (requestCode == LOCATION_REQ) {
-
             if (hasLocationPermission()) {
                 requestGpsLocation();
-
             } else {
                 location.setText(text(
                         "இட அனுமதி வழங்கப்படவில்லை",
                         "Location permission was not granted"
                 ));
             }
+        } else if (requestCode == 77 || requestCode == 78) {
+            boolean granted = results.length > 0
+                    && results[0] == PackageManager.PERMISSION_GRANTED;
+            android.widget.Toast.makeText(this,
+                    granted
+                            ? text("அறிவிப்பு அனுமதி வழங்கப்பட்டது", "Notification permission granted")
+                            : text("அறிவிப்புகள் அனுமதிக்கப்படவில்லை. அமைப்புகளில் இயக்கவும்.",
+                                   "Notifications are blocked. Enable them in Android settings."),
+                    android.widget.Toast.LENGTH_LONG).show();
+        } else if (requestCode == NOTIFICATION_TEST_REQ) {
+            boolean granted = results.length > 0
+                    && results[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted) postTestNotification();
+            else android.widget.Toast.makeText(this,
+                    text("சோதனை அறிவிப்புக்கு அனுமதி தேவை", "Notification permission is required for the test"),
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void testNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    NOTIFICATION_TEST_REQ);
+            return;
+        }
+        postTestNotification();
+    }
+
+    private void postTestNotification() {
+        boolean posted = NotificationHelper.show(this,
+                text("நாள்காட்டி • சோதனை அறிவிப்பு", "Naalkati • Test notification"),
+                text("அறிவிப்புகள் சரியாக செயல்படுகின்றன.", "Notifications are working correctly on this device."),
+                7130);
+        if (posted) {
+            android.widget.Toast.makeText(this,
+                    text("சோதனை அறிவிப்பு அனுப்பப்பட்டது", "Test notification sent"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(this,
+                    text("அறிவிப்புகள் முடக்கப்பட்டுள்ளன. Android அமைப்புகளைத் திறக்கவும்.",
+                         "Notifications are disabled. Opening Android notification settings."),
+                    android.widget.Toast.LENGTH_LONG).show();
+            Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            settings.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(settings);
         }
     }
 
@@ -758,6 +808,7 @@ public class MainActivity extends Activity {
 
         holidayNotifications.setText(text("பொது விடுமுறை அறிவிப்புகள்", "Public holiday notifications"));
         festivalNotifications.setText(text("தமிழ் திருநாள் அறிவிப்புகள்", "Tamil festival notifications"));
+        notificationTestButton.setText(text("அறிவிப்பைச் சோதிக்கவும்", "Send test notification"));
         categoryMajor.setText(text("முக்கிய திருவிழாக்கள்", "Major festivals"));
         categoryLunar.setText(text("ஏகாதசி / பிரதோஷம்", "Ekadashi / Pradosham"));
         categoryMonthly.setText(text("மாதாந்திர திருநாட்கள்", "Monthly observances"));
