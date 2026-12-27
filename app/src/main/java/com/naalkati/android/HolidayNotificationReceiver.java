@@ -46,8 +46,11 @@ public final class HolidayNotificationReceiver extends BroadcastReceiver {
             if (country != null) {
                 List<PublicHoliday> holidays = new PublicHolidayRepository(context)
                         .getCached(country, today.getYear());
+                String subdivision = store.getSelectedSubdivision();
                 for (PublicHoliday holiday : holidays) {
-                    if (today.toString().equals(holiday.date)) {
+                    boolean regionMatch = subdivision == null || holiday.national
+                            || holiday.subdivisionCodes.contains(subdivision);
+                    if (today.toString().equals(holiday.date) && regionMatch) {
                         messages.add((store.isEnglish() ? "Public holiday: " : "பொது விடுமுறை: ") + holiday.name);
                     }
                 }
