@@ -399,6 +399,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
 
             String label = null;
+            String resolvedCountry = null;
 
             try {
 
@@ -415,7 +416,7 @@ public class MainActivity extends Activity {
                 if (addresses != null && !addresses.isEmpty()) {
 
                     Address address = addresses.get(0);
-                    final String resolvedCountry = address.getCountryCode();
+                    resolvedCountry = address.getCountryCode();
 
                     if (address.getLocality() != null) {
                         label = address.getLocality();
@@ -434,6 +435,7 @@ public class MainActivity extends Activity {
             if (label != null && !label.trim().isEmpty()) {
 
                 final String finalLabel = label;
+                final String finalCountryCode = resolvedCountry;
 
                 runOnUiThread(() -> {
 
@@ -444,9 +446,9 @@ public class MainActivity extends Activity {
                     );
 
                     location.setText(finalLabel);
-                    if (resolvedCountry != null && resolvedCountry.matches("(?i)[a-z]{2}")) {
-                        locationStore.saveCountryCode(resolvedCountry);
-                        holidayCountry = resolvedCountry.toUpperCase(Locale.ROOT);
+                    if (finalCountryCode != null && finalCountryCode.matches("(?i)[a-z]{2}")) {
+                        locationStore.saveCountryCode(finalCountryCode);
+                        holidayCountry = finalCountryCode.toUpperCase(Locale.ROOT);
                         holidayYearLoaded = -1;
                         loadPublicHolidays(selected.getYear());
                     }
