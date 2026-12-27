@@ -59,9 +59,14 @@ public final class HolidayNotificationReceiver extends BroadcastReceiver {
                 Locale locale = store.isEnglish() ? Locale.ENGLISH : new Locale("ta", "IN");
                 PanchangEngine.DailyData day = PanchangEngine.calculate(today,
                         store.getLatitude(), store.getLongitude(), ZoneId.systemDefault(), locale);
-                if (!day.festivals.isEmpty()) {
+                List<String> selectedFestivals = new ArrayList<>();
+                for (int i = 0; i < day.festivals.size(); i++) {
+                    String type = i < day.festivalTypes.size() ? day.festivalTypes.get(i) : null;
+                    if (FestivalCategories.isEnabled(store, type)) selectedFestivals.add(day.festivals.get(i));
+                }
+                if (!selectedFestivals.isEmpty()) {
                     messages.add((store.isEnglish() ? "Festival: " : "திருநாள்: ")
-                            + String.join(", ", day.festivals));
+                            + String.join(", ", selectedFestivals));
                 }
             } catch (RuntimeException ignored) {
                 // No notification is sent if the daily Panchang cannot be calculated.
