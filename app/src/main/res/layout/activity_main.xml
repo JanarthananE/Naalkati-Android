@@ -231,6 +231,14 @@
             android:buttonTint="#D6B46A"
             android:padding="8dp" />
 
+        <Button
+            android:id="@+id/notificationTestButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:text="அறிவிப்பைச் சோதிக்கவும்" />
+
         <CheckBox android:id="@+id/categoryMajor" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="முக்கிய திருவிழாக்கள்" android:textColor="#F1E7D0" android:buttonTint="#D6B46A" android:paddingStart="28dp" />
         <CheckBox android:id="@+id/categoryLunar" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ஏகாதசி / பிரதோஷம்" android:textColor="#F1E7D0" android:buttonTint="#D6B46A" android:paddingStart="28dp" />
         <CheckBox android:id="@+id/categoryMonthly" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="மாதாந்திர திருநாட்கள்" android:textColor="#F1E7D0" android:buttonTint="#D6B46A" android:paddingStart="28dp" />
