@@ -60,8 +60,10 @@ public class NaalkatiWidget extends AppWidgetProvider {
     private static String findHoliday(Context context, String country, LocalDate date) {
         if (country == null) return null;
         PublicHolidayRepository repository = new PublicHolidayRepository(context);
+        String subdivision = new LocationStore(context).getSelectedSubdivision();
         for (PublicHoliday holiday : repository.getCached(country, date.getYear())) {
-            if (date.toString().equals(holiday.date)) return holiday.name;
+            boolean regionMatch = subdivision == null || holiday.national || holiday.subdivisionCodes.contains(subdivision);
+            if (date.toString().equals(holiday.date) && regionMatch) return holiday.name;
         }
         return null;
     }
