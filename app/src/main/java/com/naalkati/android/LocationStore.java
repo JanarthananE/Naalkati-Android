@@ -13,6 +13,7 @@ public class LocationStore {
     private static final String KEY_LABEL = "label";
     private static final String KEY_SELECTED = "is_selected";
     private static final String KEY_COUNTRY = "country_code";
+    private static final String KEY_COUNTRY_OVERRIDE = "holiday_country_override";
 
     private final SharedPreferences prefs;
 
