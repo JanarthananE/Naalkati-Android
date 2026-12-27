@@ -58,6 +58,8 @@ public class LocationStore {
     public boolean areHolidayNotificationsEnabled() { return prefs.getBoolean("holiday_notifications", false); }
     public void setFestivalNotificationsEnabled(boolean enabled) { prefs.edit().putBoolean("festival_notifications", enabled).apply(); }
     public boolean areFestivalNotificationsEnabled() { return prefs.getBoolean("festival_notifications", false); }
+    public void setFestivalCategoryEnabled(String category, boolean enabled) { prefs.edit().putBoolean("festival_category_" + category, enabled).apply(); }
+    public boolean isFestivalCategoryEnabled(String category) { return prefs.getBoolean("festival_category_" + category, true); }
 
     public void clear() {
         prefs.edit().clear().apply();
