@@ -146,23 +146,18 @@ public class NaalkatiWidget extends AppWidgetProvider {
                     store.getLabel()
             );
 
-            SolarCalculator.DayTimes times =
-                    SolarCalculator.calculate(
-                            today,
-                            latitude,
-                            longitude,
-                            ZoneId.systemDefault()
-                    );
-            try {
-                String tithi = PanchangEngine.tithi(
-                        today, latitude, longitude, ZoneId.systemDefault(), locale);
-                views.setTextViewText(R.id.widgetTithi,
-                        (english ? "Tithi: " : "திதி: ") + tithi);
-            } catch (RuntimeException calculationError) {
-                views.setTextViewText(R.id.widgetTithi,
-                        english ? "Tithi: unavailable" : "திதி: கிடைக்கவில்லை");
+            SolarCalculator.DayTimes times = SolarCalculator.calculate(today, latitude, longitude, ZoneId.systemDefault(), locale);
+            views.setTextViewText(R.id.widgetTithi,
+                    (english ? "Tithi: " : "திதி: ") + times.tithi
+                    + "\n" + (english ? "Nakshatra: " : "நட்சத்திரம்: ") + times.nakshatra);
+            String festivalText = times.festivals.isEmpty() ? null : String.join(", ", times.festivals);
+            String specialText = holidayName == null ? "" : (english ? "Public holiday: " : "பொது விடுமுறை: ") + holidayName;
+            if (festivalText != null) {
+                if (!specialText.isEmpty()) specialText += "\n";
+                specialText += (english ? "Festival: " : "திருநாள்: ") + festivalText;
             }
-
+            if (specialText.isEmpty()) specialText = english ? "No holiday or festival listed" : "விடுமுறை அல்லது திருநாள் பட்டியலில் இல்லை";
+            views.setTextViewText(R.id.widgetSpecial, specialText);
             views.setTextViewText(
                     R.id.widgetSun,
                     english
@@ -175,11 +170,11 @@ public class NaalkatiWidget extends AppWidgetProvider {
             views.setTextViewText(
                     R.id.widgetTimes,
                     english
-                            ? "Nalla Neram: Not verified"
+                            ? "Nalla Neram: " + times.nallaNeram
                                 + "\nRahu Kalam: " + times.rahu
                                 + "\nYamagandam: " + times.yama
                                 + "\nKuligai: " + times.kuligai
-                            : "நல்ல நேரம்: சரிபார்க்கப்படவில்லை"
+                            : "நல்ல நேரம்: " + times.nallaNeram
                                 + "\nராகு காலம்: " + times.rahu
                                 + "\nஎமகண்டம்: " + times.yama
                                 + "\nகுளிகை: " + times.kuligai
@@ -206,11 +201,11 @@ public class NaalkatiWidget extends AppWidgetProvider {
             views.setTextViewText(
                     R.id.widgetTimes,
                     english
-                            ? "Nalla Neram: Not verified"
+                            ? "Nalla Neram: --"
                                 + "\nRahu Kalam: --"
                                 + "\nYamagandam: --"
                                 + "\nKuligai: --"
-                            : "நல்ல நேரம்: சரிபார்க்கப்படவில்லை"
+                            : "நல்ல நேரம்: --"
                                 + "\nராகு காலம்: --"
                                 + "\nஎமகண்டம்: --"
                                 + "\nகுளிகை: --"
