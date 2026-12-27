@@ -40,11 +40,11 @@ public final class HolidayNotificationReceiver extends BroadcastReceiver {
                 NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
                 if (Build.VERSION.SDK_INT >= 26) {
                     manager.createNotificationChannel(new NotificationChannel(CHANNEL,
-                            "Public holidays", NotificationManager.IMPORTANCE_DEFAULT));
+                            store.isEnglish() ? "Public holidays" : "பொது விடுமுறைகள்", NotificationManager.IMPORTANCE_DEFAULT));
                 }
                 NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
                         .setSmallIcon(android.R.drawable.ic_dialog_info)
-                        .setContentTitle("Naalkati • Public holiday")
+                        .setContentTitle(store.isEnglish() ? "Naalkati • Public holiday" : "நாள்காட்டி • பொது விடுமுறை")
                         .setContentText(holiday.name)
                         .setStyle(new NotificationCompat.BigTextStyle().bigText(holiday.name))
                         .setAutoCancel(true);
