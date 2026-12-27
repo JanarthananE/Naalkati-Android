@@ -13,5 +13,11 @@ public class SolarCalculatorTest {
         assertNotEquals("--:--", times.rahu);
         assertNotEquals("--:--", times.yama);
         assertNotEquals("--:--", times.kuligai);
+        assertNotEquals("—", times.tithi);
+        assertNotEquals("—", times.nakshatra);
+        assertNotEquals("—", times.yoga);
+        assertNotEquals("—", times.karana);
+        assertNotEquals("—", times.rasi);
+        assertNotEquals("—", times.nallaNeram);
     }
 }
