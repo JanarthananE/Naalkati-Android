@@ -13,13 +13,13 @@ Status checked: 27 December 2026. This branch is a development build, not a prod
 | Rahu/Yamagandam/Kuligai | Derived from approximate solar times; validation remains |
 | Tithi | Sunrise-based Tithi integrated using tithi-engine 5.0.0 (Swiss-Ephemeris-validated city corrections; Meeus fallback for unsupported coordinates); other limbs not implemented |
 | Verified Nalla Neram | Not implemented; correctly marked unverified |
-| Public holiday provider | Nager.Date v4 fetch/parse/cache adapter connected to dashboard and widget; country auto-detected from Geocoder with device-region fallback; manual country/region selector remains |
+| Public holiday provider | Nager.Date v4 fetch/parse/cache adapter connected to dashboard and widget; country auto-detected from Geocoder with a user-selectable country override; subdivisions/district coverage remains provider-limited |
 | Holiday coverage | Provider reports country and first-level subdivision coverage; lower-level district/city holidays are not supplied |
 | Tamil festivals / special-day categories | Not implemented |
-| Notifications | Optional public-holiday notification checkbox; daily inexact 7:00 AM schedule and boot/timezone rescheduling added; special-day category alerts remain pending |
+| Notifications | Optional public-holiday notification checkbox; daily inexact 7:00 AM schedule and boot/timezone rescheduling added; notification text follows Tamil/English setting; special-day category alerts remain pending |
 | Offline support | Cached public holidays are shown on dashboard/widget and used for notifications offline; broader Panchangam/festival sync remains |
 | Widget live Panchangam data | Tithi now rendered from shared astronomy engine; other Panchangam values and festival/holiday data remain pending |
-| Automated tests | Date-range, holiday parsing/country-code, and Jaffna-coordinate Tithi integration tests added; latest CI build pending |
+| Automated tests | Date-range, holiday parsing/country-code, and Jaffna-coordinate Tithi and sunrise/segment tests added; latest CI build pending |
 | APK build / device test | CI build pending; no OnePlus Nord 4 device verification |
 
 ## Important accuracy notes
