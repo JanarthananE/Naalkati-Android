@@ -29,6 +29,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private LocalDate selected = LocalDate.now();
+    private LocalDate lastToday = LocalDate.now();
 
     private double lat = 0;
     private double lon = 0;
@@ -91,13 +92,17 @@ public class MainActivity extends Activity {
         }
 
         prevDay.setOnClickListener(v -> {
-            selected = selected.minusDays(1);
-            render();
+            if (CalendarDateRange.canMove(selected, -1, LocalDate.now())) {
+                selected = selected.minusDays(1);
+                render();
+            }
         });
 
         nextDay.setOnClickListener(v -> {
-            selected = selected.plusDays(1);
-            render();
+            if (CalendarDateRange.canMove(selected, 1, LocalDate.now())) {
+                selected = selected.plusDays(1);
+                render();
+            }
         });
 
         languageButton.setOnClickListener(v -> {
@@ -112,9 +117,22 @@ public class MainActivity extends Activity {
                 requestGpsLocation());
 
         render();
+    }
 
-        // Automatically detect location when the app opens.
+    @Override
+    protected void onResume() {
+        super.onResume();
+        LocalDate today = LocalDate.now();
+        if (selected.equals(lastToday)) selected = today;
+        lastToday = today;
+        render();
         requestGpsLocation();
+    }
+
+    @Override
+    protected void onPause() {
+        stopGpsUpdates();
+        super.onPause();
     }
 
     private Locale currentLocale() {
@@ -580,9 +598,12 @@ public class MainActivity extends Activity {
                 "Thirukanitha engine, verified Nalla Neram and worldwide holiday provider are not configured."
         ));
 
+        prevDay.setEnabled(CalendarDateRange.canMove(selected, -1, LocalDate.now()));
+        nextDay.setEnabled(CalendarDateRange.canMove(selected, 1, LocalDate.now()));
+
         calendarHint.setText(text(
-                "தேதியை மாற்ற இடது அல்லது வலது அம்புகளைப் பயன்படுத்தவும். 100 ஆண்டு வரம்பு.",
-                "Use the left and right arrows to browse dates. 100-year range."
+                "தேதியை மாற்ற இடது அல்லது வலது அம்புகளைப் பயன்படுத்தவும். கடந்த 50 ஆண்டுகள் மற்றும் அடுத்த 50 ஆண்டுகள்.",
+                "Use the arrows to browse dates. 50 years in the past and 50 years ahead."
         ));
     }
 
