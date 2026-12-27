@@ -12,6 +12,7 @@ public class LocationStore {
     private static final String KEY_LON = "longitude";
     private static final String KEY_LABEL = "label";
     private static final String KEY_SELECTED = "is_selected";
+    private static final String KEY_COUNTRY = "country_code";
 
     private final SharedPreferences prefs;
 
@@ -46,6 +47,9 @@ public class LocationStore {
     public String getLabel() {
         return prefs.getString(KEY_LABEL, "Location not selected");
     }
+
+    public void saveCountryCode(String countryCode) { if (countryCode != null && countryCode.matches("(?i)[a-z]{2}")) prefs.edit().putString(KEY_COUNTRY, countryCode.toUpperCase(java.util.Locale.ROOT)).apply(); }
+    public String getCountryCode() { return prefs.getString(KEY_COUNTRY, null); }
 
     public void clear() {
         prefs.edit().clear().apply();
