@@ -11,18 +11,18 @@ public final class SolarCalculator {
     public static class DayTimes {
         public final String sunrise, sunset, rahu, yama, kuligai, nallaNeram;
         public final String tithi, nakshatra, yoga, karana, rasi;
-        public final List<String> festivals;
+        public final List<String> festivals, festivalTypes;
 
         DayTimes(PanchangEngine.DailyData data) {
             sunrise = data.sunrise; sunset = data.sunset; rahu = data.rahu;
             yama = data.yama; kuligai = data.kuligai; nallaNeram = data.nallaNeram;
             tithi = data.tithi; nakshatra = data.nakshatra; yoga = data.yoga;
-            karana = data.karana; rasi = data.rasi; festivals = data.festivals;
+            karana = data.karana; rasi = data.rasi; festivals = data.festivals; festivalTypes = data.festivalTypes;
         }
 
         static DayTimes unavailable() {
             return new DayTimes(new PanchangEngine.DailyData("--:--", "--:--", "--:--",
-                    "--:--", "--:--", "—", "—", "—", "—", "—", "—", Collections.emptyList()));
+                    "--:--", "--:--", "—", "—", "—", "—", "—", "—", Collections.emptyList(), Collections.emptyList()));
         }
     }
 
