@@ -1,16 +1,12 @@
 package com.naalkati.android;
 
 import android.app.AlarmManager;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -20,24 +16,24 @@ import java.util.List;
 import java.util.Locale;
 
 public final class HolidayNotificationReceiver extends BroadcastReceiver {
-    private static final String CHANNEL = "naalkati_observances";
     private static final int REQUEST_CODE = 7124;
 
     @Override public void onReceive(Context context, Intent intent) {
+        if (intent == null) return;
         LocationStore store = new LocationStore(context);
         boolean holidaysEnabled = store.areHolidayNotificationsEnabled();
         boolean festivalsEnabled = store.areFestivalNotificationsEnabled();
 
-        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
-                || Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())) {
+        String action = intent.getAction();
+        if (Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
+                || Intent.ACTION_TIME_CHANGED.equals(action)
+                || Intent.ACTION_DATE_CHANGED.equals(action)) {
             if (holidaysEnabled || festivalsEnabled) schedule(context);
+            else cancel(context);
             return;
         }
         if (!holidaysEnabled && !festivalsEnabled) return;
-        if (Build.VERSION.SDK_INT >= 33
-                && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
-
         LocalDate today = LocalDate.now();
         List<String> messages = new ArrayList<>();
 
@@ -78,19 +74,9 @@ public final class HolidayNotificationReceiver extends BroadcastReceiver {
 
         if (messages.isEmpty()) return;
         String body = android.text.TextUtils.join("\n", messages);
-        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(new NotificationChannel(CHANNEL,
-                    store.isEnglish() ? "Naalkati observances" : "நாள்காட்டி சிறப்பு நாட்கள்",
-                    NotificationManager.IMPORTANCE_DEFAULT));
-        }
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(store.isEnglish() ? "Naalkati • Today's observances" : "நாள்காட்டி • இன்றைய சிறப்பு")
-                .setContentText(body)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
-                .setAutoCancel(true);
-        NotificationManagerCompat.from(context).notify(REQUEST_CODE, builder.build());
+        NotificationHelper.show(context,
+                store.isEnglish() ? "Naalkati • Today's observances" : "நாள்காட்டி • இன்றைய சிறப்பு",
+                body, REQUEST_CODE);
     }
 
     public static void schedule(Context context) {
