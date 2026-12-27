@@ -222,6 +222,15 @@
             android:buttonTint="#D6B46A"
             android:padding="8dp" />
 
+        <CheckBox
+            android:id="@+id/festivalNotifications"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="தமிழ் திருநாள் அறிவிப்புகள்"
+            android:textColor="#F1E7D0"
+            android:buttonTint="#D6B46A"
+            android:padding="8dp" />
+
         <Button
             android:id="@+id/holidayCountryButton"
             android:layout_width="match_parent"
