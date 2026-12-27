@@ -38,20 +38,20 @@ public final class PanchangEngine {
     public static final class DailyData {
         public final String sunrise, sunset, rahu, yama, kuligai, nallaNeram;
         public final String tithi, nakshatra, yoga, karana, rasi;
-        public final List<String> festivals;
+        public final List<String> festivals, festivalTypes;
 
         DailyData(String sunrise, String sunset, String rahu, String yama, String kuligai,
                   String nallaNeram, String tithi, String nakshatra, String yoga,
-                  String karana, String rasi, List<String> festivals) {
+                  String karana, String rasi, List<String> festivals, List<String> festivalTypes) {
             this.sunrise = sunrise; this.sunset = sunset; this.rahu = rahu;
             this.yama = yama; this.kuligai = kuligai; this.nallaNeram = nallaNeram;
             this.tithi = tithi; this.nakshatra = nakshatra; this.yoga = yoga;
-            this.karana = karana; this.rasi = rasi; this.festivals = festivals;
+            this.karana = karana; this.rasi = rasi; this.festivals = festivals; this.festivalTypes = festivalTypes;
         }
 
         static DailyData unavailable() {
             return new DailyData("--:--", "--:--", "--:--", "--:--", "--:--",
-                    "—", "—", "—", "—", "—", "—", Collections.emptyList());
+                    "—", "—", "—", "—", "—", "—", Collections.emptyList(), Collections.emptyList());
         }
     }
 
@@ -98,13 +98,20 @@ public final class PanchangEngine {
             rasi = tamilRasi(rasi);
         }
 
-        List<String> festivals = date.getYear() >= 2002 && date.getYear() <= 2040
-                ? result.festivals().stream().map(f -> f.name()).distinct().collect(Collectors.toList())
-                : Collections.emptyList();
+        List<String> festivals = new ArrayList<>();
+        List<String> festivalTypes = new ArrayList<>();
+        if (date.getYear() >= 2002 && date.getYear() <= 2040) {
+            for (var festival : result.festivals()) {
+                if (!festivals.contains(festival.name())) {
+                    festivals.add(festival.name());
+                    festivalTypes.add(festival.type().value());
+                }
+            }
+        }
 
         return new DailyData(sunrise, sunset, rahu, yama, kuligai, nalla,
                 tithi, nakshatra, yoga, karana, rasi,
-                Collections.unmodifiableList(festivals));
+                Collections.unmodifiableList(festivals), Collections.unmodifiableList(festivalTypes));
     }
 
     private static String time(String iso, Locale locale) {
