@@ -89,6 +89,17 @@
             android:paddingBottom="16dp" />
 
         <TextView
+            android:id="@+id/panchangDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp"
+            android:background="@drawable/naalkati_panel"
+            android:text="திதி: --"
+            android:textColor="#F1E7D0"
+            android:textSize="14sp"
+            android:lineSpacingExtra="3dp"/>
+
+        <TextView
             android:id="@+id/sectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -201,6 +212,49 @@
                 android:minWidth="76dp"
                 android:text="GPS" />
         </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/holidayNotifications"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="பொது விடுமுறை அறிவிப்புகள்"
+            android:textColor="#F1E7D0"
+            android:buttonTint="#D6B46A"
+            android:padding="8dp" />
+
+        <CheckBox
+            android:id="@+id/festivalNotifications"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="தமிழ் திருநாள் அறிவிப்புகள்"
+            android:textColor="#F1E7D0"
+            android:buttonTint="#D6B46A"
+            android:padding="8dp" />
+
+        <Button
+            android:id="@+id/notificationTestButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:text="அறிவிப்பைச் சோதிக்கவும்" />
+
+        <CheckBox android:id="@+id/categoryMajor" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="முக்கிய திருவிழாக்கள்" android:textColor="#F1E7D0" android:buttonTint="#D6B46A" android:paddingStart="28dp" />
+        <CheckBox android:id="@+id/categoryLunar" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ஏகாதசி / பிரதோஷம்" android:textColor="#F1E7D0" android:buttonTint="#D6B46A" android:paddingStart="28dp" />
+        <CheckBox android:id="@+id/categoryMonthly" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="மாதாந்திர திருநாட்கள்" android:textColor="#F1E7D0" android:buttonTint="#D6B46A" android:paddingStart="28dp" />
+        <CheckBox android:id="@+id/categorySankranti" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="சங்கராந்தி நாட்கள்" android:textColor="#F1E7D0" android:buttonTint="#D6B46A" android:paddingStart="28dp" />
+
+        <Button
+            android:id="@+id/holidayCountryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="விடுமுறை நாட்டைத் தேர்ந்தெடுக்கவும்" />
+
+        <Button
+            android:id="@+id/holidayRegionButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="விடுமுறைப் பகுதியைத் தேர்ந்தெடுக்கவும்" />
 
         <TextView
             android:id="@+id/sourceStatus"

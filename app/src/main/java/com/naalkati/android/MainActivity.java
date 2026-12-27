@@ -3,7 +3,10 @@ package com.naalkati.android;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.pm.PackageManager;
+import android.content.Intent;
+import android.provider.Settings;
 import android.location.Address;
 import android.location.Geocoder;
 import android.location.Location;
@@ -13,6 +16,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.TextView;
 import android.view.View;
 
@@ -24,11 +28,16 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.TreeSet;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
 
     private LocalDate selected = LocalDate.now();
+    private LocalDate lastToday = LocalDate.now();
 
     private double lat = 0;
     private double lon = 0;
@@ -37,10 +46,18 @@ public class MainActivity extends Activity {
 
     private TextView dateText, weekday, location;
     private TextView specialDay, sourceStatus;
+    private TextView panchangDetails;
+    private PublicHolidayRepository holidayRepository;
+    private List<PublicHoliday> loadedHolidays = new ArrayList<>();
+    private String holidayCountry;
+    private int holidayYearLoaded = -1;
     private TextView sectionTitle, calendarHint;
 
     private Button prevDay, nextDay;
-    private Button languageButton, locationButton;
+    private CheckBox holidayNotifications, festivalNotifications;
+    private CheckBox categoryMajor, categoryLunar, categoryMonthly, categorySankranti;
+    private Button languageButton, locationButton, holidayCountryButton, holidayRegionButton, notificationTestButton;
+    private static final int NOTIFICATION_TEST_REQ = 79;
 
     private static final int LOCATION_REQ = 42;
     private static final long LOCATION_TIMEOUT = 20000;
@@ -64,6 +81,9 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         locationStore = new LocationStore(this);
+        holidayRepository = new PublicHolidayRepository(this);
+        holidayCountry = locationStore.getCountryCode();
+        if (holidayCountry == null) holidayCountry = Locale.getDefault().getCountry();
         english = locationStore.isEnglish();
 
         locationManager = (LocationManager)
@@ -75,6 +95,7 @@ public class MainActivity extends Activity {
 
         specialDay = findViewById(R.id.specialDay);
         sourceStatus = findViewById(R.id.sourceStatus);
+        panchangDetails = findViewById(R.id.panchangDetails);
 
         sectionTitle = findViewById(R.id.sectionTitle);
         calendarHint = findViewById(R.id.calendarHint);
@@ -84,6 +105,50 @@ public class MainActivity extends Activity {
 
         languageButton = findViewById(R.id.languageButton);
         locationButton = findViewById(R.id.locationButton);
+        holidayCountryButton = findViewById(R.id.holidayCountryButton);
+        holidayCountryButton.setOnClickListener(v -> showHolidayCountryPicker());
+        holidayRegionButton = findViewById(R.id.holidayRegionButton);
+        holidayRegionButton.setOnClickListener(v -> showHolidayRegionPicker());
+        notificationTestButton = findViewById(R.id.notificationTestButton);
+        notificationTestButton.setOnClickListener(v -> testNotifications());
+        categoryMajor = findViewById(R.id.categoryMajor);
+        categoryLunar = findViewById(R.id.categoryLunar);
+        categoryMonthly = findViewById(R.id.categoryMonthly);
+        categorySankranti = findViewById(R.id.categorySankranti);
+        bindFestivalCategory(categoryMajor, "major");
+        bindFestivalCategory(categoryLunar, "lunar");
+        bindFestivalCategory(categoryMonthly, "monthly");
+        bindFestivalCategory(categorySankranti, "sankranti");
+        holidayNotifications = findViewById(R.id.holidayNotifications);
+        festivalNotifications = findViewById(R.id.festivalNotifications);
+        festivalNotifications.setChecked(locationStore.areFestivalNotificationsEnabled());
+        festivalNotifications.setOnCheckedChangeListener((button, enabled) -> {
+            locationStore.setFestivalNotificationsEnabled(enabled);
+            if (enabled) {
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 78);
+                }
+                HolidayNotificationReceiver.schedule(this);
+            } else if (!locationStore.areHolidayNotificationsEnabled()) {
+                HolidayNotificationReceiver.cancel(this);
+            }
+        });
+        holidayNotifications.setChecked(locationStore.areHolidayNotificationsEnabled());
+        holidayNotifications.setOnCheckedChangeListener((button, enabled) -> {
+            locationStore.setHolidayNotificationsEnabled(enabled);
+            if (enabled) {
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
+                }
+                HolidayNotificationReceiver.schedule(this);
+            } else if (!locationStore.areFestivalNotificationsEnabled()) {
+                HolidayNotificationReceiver.cancel(this);
+            }
+        });
+        if (locationStore.areHolidayNotificationsEnabled() || locationStore.areFestivalNotificationsEnabled()) HolidayNotificationReceiver.schedule(this);
 
         if (locationStore.hasSavedLocation()) {
             lat = locationStore.getLatitude();
@@ -91,13 +156,17 @@ public class MainActivity extends Activity {
         }
 
         prevDay.setOnClickListener(v -> {
-            selected = selected.minusDays(1);
-            render();
+            if (CalendarDateRange.canMove(selected, -1, LocalDate.now())) {
+                selected = selected.minusDays(1);
+                render();
+            }
         });
 
         nextDay.setOnClickListener(v -> {
-            selected = selected.plusDays(1);
-            render();
+            if (CalendarDateRange.canMove(selected, 1, LocalDate.now())) {
+                selected = selected.plusDays(1);
+                render();
+            }
         });
 
         languageButton.setOnClickListener(v -> {
@@ -112,9 +181,23 @@ public class MainActivity extends Activity {
                 requestGpsLocation());
 
         render();
+        loadPublicHolidays(selected.getYear());
+    }
 
-        // Automatically detect location when the app opens.
+    @Override
+    protected void onResume() {
+        super.onResume();
+        LocalDate today = LocalDate.now();
+        if (selected.equals(lastToday)) selected = today;
+        lastToday = today;
+        render();
         requestGpsLocation();
+    }
+
+    @Override
+    protected void onPause() {
+        stopGpsUpdates();
+        super.onPause();
     }
 
     private Locale currentLocale() {
@@ -352,6 +435,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
 
             String label = null;
+            String resolvedCountry = null;
 
             try {
 
@@ -368,6 +452,7 @@ public class MainActivity extends Activity {
                 if (addresses != null && !addresses.isEmpty()) {
 
                     Address address = addresses.get(0);
+                    resolvedCountry = address.getCountryCode();
 
                     if (address.getLocality() != null) {
                         label = address.getLocality();
@@ -386,6 +471,7 @@ public class MainActivity extends Activity {
             if (label != null && !label.trim().isEmpty()) {
 
                 final String finalLabel = label;
+                final String finalCountryCode = resolvedCountry;
 
                 runOnUiThread(() -> {
 
@@ -396,7 +482,14 @@ public class MainActivity extends Activity {
                     );
 
                     location.setText(finalLabel);
-
+                    if (finalCountryCode != null && finalCountryCode.matches("(?i)[a-z]{2}")) {
+                        locationStore.saveCountryCode(finalCountryCode);
+                        if (!locationStore.isHolidayCountryOverridden()) {
+                            holidayCountry = finalCountryCode.toUpperCase(Locale.ROOT);
+                            holidayYearLoaded = -1;
+                            loadPublicHolidays(selected.getYear());
+                        }
+                    }
                     NaalkatiWidget.updateAll(this);
                 });
             }
@@ -449,16 +542,61 @@ public class MainActivity extends Activity {
         );
 
         if (requestCode == LOCATION_REQ) {
-
             if (hasLocationPermission()) {
                 requestGpsLocation();
-
             } else {
                 location.setText(text(
                         "இட அனுமதி வழங்கப்படவில்லை",
                         "Location permission was not granted"
                 ));
             }
+        } else if (requestCode == 77 || requestCode == 78) {
+            boolean granted = results.length > 0
+                    && results[0] == PackageManager.PERMISSION_GRANTED;
+            android.widget.Toast.makeText(this,
+                    granted
+                            ? text("அறிவிப்பு அனுமதி வழங்கப்பட்டது", "Notification permission granted")
+                            : text("அறிவிப்புகள் அனுமதிக்கப்படவில்லை. அமைப்புகளில் இயக்கவும்.",
+                                   "Notifications are blocked. Enable them in Android settings."),
+                    android.widget.Toast.LENGTH_LONG).show();
+        } else if (requestCode == NOTIFICATION_TEST_REQ) {
+            boolean granted = results.length > 0
+                    && results[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted) postTestNotification();
+            else android.widget.Toast.makeText(this,
+                    text("சோதனை அறிவிப்புக்கு அனுமதி தேவை", "Notification permission is required for the test"),
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void testNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    NOTIFICATION_TEST_REQ);
+            return;
+        }
+        postTestNotification();
+    }
+
+    private void postTestNotification() {
+        boolean posted = NotificationHelper.show(this,
+                text("நாள்காட்டி • சோதனை அறிவிப்பு", "Naalkati • Test notification"),
+                text("அறிவிப்புகள் சரியாக செயல்படுகின்றன.", "Notifications are working correctly on this device."),
+                7130);
+        if (posted) {
+            android.widget.Toast.makeText(this,
+                    text("சோதனை அறிவிப்பு அனுப்பப்பட்டது", "Test notification sent"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(this,
+                    text("அறிவிப்புகள் முடக்கப்பட்டுள்ளன. Android அமைப்புகளைத் திறக்கவும்.",
+                         "Notifications are disabled. Opening Android notification settings."),
+                    android.widget.Toast.LENGTH_LONG).show();
+            Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            settings.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(settings);
         }
     }
 
@@ -468,8 +606,74 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    private void showHolidayRegionPicker() {
+        TreeSet<String> codes = new TreeSet<>();
+        for (PublicHoliday holiday : loadedHolidays) codes.addAll(holiday.subdivisionCodes);
+        if (codes.isEmpty()) {
+            android.widget.Toast.makeText(this,
+                    text("இந்த நாட்டிற்கு வழங்குநர் பகுதி விடுமுறை தரவை வழங்கவில்லை.",
+                         "The provider has no subdivision holiday data for this country."),
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        List<String> options = new ArrayList<>();
+        options.add(text("அனைத்து பகுதிகளும்", "All regions"));
+        options.addAll(codes);
+        String[] labels = options.toArray(new String[0]);
+        new AlertDialog.Builder(this)
+                .setTitle(text("விடுமுறைப் பகுதி", "Holiday region"))
+                .setItems(labels, (dialog, which) -> {
+                    locationStore.saveSelectedSubdivision(which == 0 ? null : options.get(which));
+                    render();
+                    NaalkatiWidget.updateAll(this);
+                })
+                .setNegativeButton(text("ரத்து", "Cancel"), null)
+                .show();
+    }
+
+    private void bindFestivalCategory(CheckBox box, String key) {
+        box.setChecked(locationStore.isFestivalCategoryEnabled(key));
+        box.setOnCheckedChangeListener((button, enabled) -> {
+            locationStore.setFestivalCategoryEnabled(key, enabled);
+            render();
+            NaalkatiWidget.updateAll(this);
+        });
+    }
+
+    private void showHolidayCountryPicker() {
+        String[] codes = Locale.getISOCountries();
+        Arrays.sort(codes, Comparator.comparing(code -> new Locale("", code).getDisplayCountry(currentLocale())));
+        String[] names = new String[codes.length];
+        for (int i = 0; i < codes.length; i++) names[i] = new Locale("", codes[i]).getDisplayCountry(currentLocale());
+        new AlertDialog.Builder(this)
+                .setTitle(text("பொது விடுமுறை நாடு", "Public holiday country"))
+                .setItems(names, (dialog, which) -> {
+                    holidayCountry = codes[which];
+                    locationStore.saveSelectedHolidayCountryCode(holidayCountry);
+                    locationStore.saveSelectedSubdivision(null);
+                    holidayYearLoaded = -1;
+                    loadedHolidays.clear();
+                    loadPublicHolidays(selected.getYear());
+                    render();
+                })
+                .setNegativeButton(text("ரத்து", "Cancel"), null)
+                .show();
+    }
+
+    private void loadPublicHolidays(int year) {
+        if (holidayRepository == null || holidayCountry == null || !holidayCountry.matches("(?i)[a-z]{2}")) return;
+        if (holidayYearLoaded == year) return;
+        holidayYearLoaded = year;
+        holidayRepository.load(holidayCountry, year, (items, fromCache, error) -> {
+            loadedHolidays = new ArrayList<>(items);
+            render();
+            NaalkatiWidget.updateAll(this);
+        });
+    }
+
     private void render() {
 
+        loadPublicHolidays(selected.getYear());
         Locale locale = currentLocale();
 
         ZoneId zone = ZoneId.systemDefault();
@@ -513,6 +717,7 @@ public class MainActivity extends Activity {
                 "Refresh location"
         ));
 
+        SolarCalculator.DayTimes dailyTimes = null;
         if (locationStore.hasSavedLocation()) {
 
             location.setText(locationStore.getLabel());
@@ -520,13 +725,8 @@ public class MainActivity extends Activity {
             lat = locationStore.getLatitude();
             lon = locationStore.getLongitude();
 
-            SolarCalculator.DayTimes times =
-                    SolarCalculator.calculate(
-                            selected,
-                            lat,
-                            lon,
-                            zone
-                    );
+            dailyTimes = SolarCalculator.calculate(selected, lat, lon, zone, locale);
+            SolarCalculator.DayTimes times = dailyTimes;
 
             tile(R.id.sunriseTile,
                     text("சூரிய உதயம்", "Sunrise"),
@@ -566,23 +766,63 @@ public class MainActivity extends Activity {
                     text("குளிகை", "Kuligai"), "--");
         }
 
-        tile(R.id.nallaTile,
-                text("நல்ல நேரம்", "Nalla Neram"),
-                text("சரிபார்க்கப்படவில்லை", "Not verified"));
+        tile(R.id.nallaTile, text("நல்ல நேரம் (கௌரி)", "Nalla Neram (Gowri)"),
+                dailyTimes == null ? "—" : dailyTimes.nallaNeram);
 
-        specialDay.setText(text(
-                "சிறப்பு நாள் / விடுமுறை: தரவு மூலம் இணைக்கப்படவில்லை",
-                "Special day / holiday: data source not connected"
-        ));
+        if (dailyTimes != null) {
+            panchangDetails.setText(text("திதி: ", "Tithi: ") + dailyTimes.tithi
+                    + "\n" + text("நட்சத்திரம்: ", "Nakshatra: ") + dailyTimes.nakshatra
+                    + "\n" + text("யோகம்: ", "Yoga: ") + dailyTimes.yoga
+                    + "\n" + text("கரணம்: ", "Karana: ") + dailyTimes.karana
+                    + "\n" + text("ராசி: ", "Rasi: ") + dailyTimes.rasi);
+        } else {
+            panchangDetails.setText(text("பஞ்சாங்கம்: இடத் தகவல் தேவை", "Panchang: waiting for location"));
+        }
+        String holidayName = null;
+        for (PublicHoliday holiday : loadedHolidays) {
+            boolean regionMatch = locationStore.getSelectedSubdivision() == null
+                    || holiday.national || holiday.subdivisionCodes.contains(locationStore.getSelectedSubdivision());
+            if (selected.toString().equals(holiday.date) && regionMatch) { holidayName = holiday.name; break; }
+        }
+        List<String> specialItems = new ArrayList<>();
+        if (holidayName != null) specialItems.add(text("பொது விடுமுறை: ", "Public holiday: ") + holidayName);
+        if (dailyTimes != null && !dailyTimes.festivals.isEmpty()) {
+            List<String> visibleFestivals = new ArrayList<>();
+            for (int i = 0; i < dailyTimes.festivals.size(); i++) {
+                String type = i < dailyTimes.festivalTypes.size() ? dailyTimes.festivalTypes.get(i) : null;
+                if (FestivalCategories.isEnabled(locationStore, type)) visibleFestivals.add(dailyTimes.festivals.get(i));
+            }
+            if (!visibleFestivals.isEmpty()) specialItems.add(text("திருநாள்: ", "Festival: ") + String.join(", ", visibleFestivals));
+        }
+        specialDay.setText(specialItems.isEmpty()
+                ? text("இந்த தேதிக்கு பொது விடுமுறை அல்லது திருநாள் பட்டியலிடப்படவில்லை",
+                       "No public holiday or festival is listed for this date")
+                : android.text.TextUtils.join("\n", specialItems));
 
         sourceStatus.setText(text(
-                "திருக்கணித இயந்திரம், சரிபார்க்கப்பட்ட நல்ல நேரம் மற்றும் உலகளாவிய விடுமுறை தரவு இன்னும் இணைக்கப்படவில்லை.",
-                "Thirukanitha engine, verified Nalla Neram and worldwide holiday provider are not configured."
+                "முழு பஞ்சாங்கம் லஹிரி அயனாம்சத்தில் கணக்கிடப்படுகிறது. திருக்கணிதம் அயனாம்சத்தின் வெளிப்புற சரிபார்ப்பு தேவை; கௌரி நேரங்கள் கணக்கீட்டு அடிப்படையிலானவை.",
+                "Full Panchang is calculated with Lahiri ayanamsa. The Thirukanitham offset still needs independent verification; Gowri timings are engine-derived."
         ));
+        prevDay.setEnabled(CalendarDateRange.canMove(selected, -1, LocalDate.now()));
+        nextDay.setEnabled(CalendarDateRange.canMove(selected, 1, LocalDate.now()));
+
+        holidayNotifications.setText(text("பொது விடுமுறை அறிவிப்புகள்", "Public holiday notifications"));
+        festivalNotifications.setText(text("தமிழ் திருநாள் அறிவிப்புகள்", "Tamil festival notifications"));
+        notificationTestButton.setText(text("அறிவிப்பைச் சோதிக்கவும்", "Send test notification"));
+        categoryMajor.setText(text("முக்கிய திருவிழாக்கள்", "Major festivals"));
+        categoryLunar.setText(text("ஏகாதசி / பிரதோஷம்", "Ekadashi / Pradosham"));
+        categoryMonthly.setText(text("மாதாந்திர திருநாட்கள்", "Monthly observances"));
+        categorySankranti.setText(text("சங்கராந்தி நாட்கள்", "Sankranti days"));
+        String countryName = holidayCountry == null ? text("தெரியவில்லை", "Unknown")
+                : new Locale("", holidayCountry).getDisplayCountry(locale);
+        holidayCountryButton.setText(text("விடுமுறை நாடு: ", "Holiday country: ") + countryName);
+        String subdivision = locationStore.getSelectedSubdivision();
+        holidayRegionButton.setText(text("விடுமுறைப் பகுதி: ", "Holiday region: ")
+                + (subdivision == null ? text("அனைத்தும்", "All") : subdivision));
 
         calendarHint.setText(text(
-                "தேதியை மாற்ற இடது அல்லது வலது அம்புகளைப் பயன்படுத்தவும். 100 ஆண்டு வரம்பு.",
-                "Use the left and right arrows to browse dates. 100-year range."
+                "தேதியை மாற்ற இடது அல்லது வலது அம்புகளைப் பயன்படுத்தவும். கடந்த 50 ஆண்டுகள் மற்றும் அடுத்த 50 ஆண்டுகள்.",
+                "Use the arrows to browse dates. 50 years in the past and 50 years ahead."
         ));
     }
 
