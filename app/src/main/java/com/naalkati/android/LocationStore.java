@@ -49,7 +49,8 @@ public class LocationStore {
         return prefs.getString(KEY_LABEL, "Location not selected");
     }
 
-    public void saveCountryCode(String countryCode) { if (countryCode != null && countryCode.matches("(?i)[a-z]{2}")) prefs.edit().putString(KEY_COUNTRY, countryCode.toUpperCase(java.util.Locale.ROOT)).apply(); }
+    public void saveCountryCode(String countryCode) { if (!isHolidayCountryOverridden() && countryCode != null && countryCode.matches("(?i)[a-z]{2}")) prefs.edit().putString(KEY_COUNTRY, countryCode.toUpperCase(java.util.Locale.ROOT)).apply(); }
+    public void saveSelectedHolidayCountryCode(String countryCode) { if (countryCode != null && countryCode.matches("(?i)[a-z]{2}")) prefs.edit().putString(KEY_COUNTRY, countryCode.toUpperCase(java.util.Locale.ROOT)).putBoolean(KEY_COUNTRY_OVERRIDE, true).apply(); }
     public String getCountryCode() { return prefs.getString(KEY_COUNTRY, null); }
     public boolean isHolidayCountryOverridden() { return prefs.getBoolean(KEY_COUNTRY_OVERRIDE, false); }
 
