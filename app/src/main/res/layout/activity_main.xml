@@ -89,6 +89,17 @@
             android:paddingBottom="16dp" />
 
         <TextView
+            android:id="@+id/panchangDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp"
+            android:background="@drawable/naalkati_panel"
+            android:text="திதி: --"
+            android:textColor="#F1E7D0"
+            android:textSize="14sp"
+            android:lineSpacingExtra="3dp"/>
+
+        <TextView
             android:id="@+id/sectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
