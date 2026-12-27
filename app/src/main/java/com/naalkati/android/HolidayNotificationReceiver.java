@@ -13,45 +13,76 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
 public final class HolidayNotificationReceiver extends BroadcastReceiver {
-    private static final String CHANNEL = "naalkati_public_holidays";
+    private static final String CHANNEL = "naalkati_observances";
     private static final int REQUEST_CODE = 7124;
 
     @Override public void onReceive(Context context, Intent intent) {
         LocationStore store = new LocationStore(context);
+        boolean holidaysEnabled = store.areHolidayNotificationsEnabled();
+        boolean festivalsEnabled = store.areFestivalNotificationsEnabled();
+
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())) {
-            if (store.areHolidayNotificationsEnabled()) schedule(context);
+            if (holidaysEnabled || festivalsEnabled) schedule(context);
             return;
         }
-        if (!store.areHolidayNotificationsEnabled()) return;
+        if (!holidaysEnabled && !festivalsEnabled) return;
         if (Build.VERSION.SDK_INT >= 33
                 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
-        String country = store.getCountryCode();
-        if (country == null) return;
+
         LocalDate today = LocalDate.now();
-        List<PublicHoliday> holidays = new PublicHolidayRepository(context).getCached(country, today.getYear());
-        for (PublicHoliday holiday : holidays) {
-            if (today.toString().equals(holiday.date)) {
-                NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (Build.VERSION.SDK_INT >= 26) {
-                    manager.createNotificationChannel(new NotificationChannel(CHANNEL,
-                            store.isEnglish() ? "Public holidays" : "பொது விடுமுறைகள்", NotificationManager.IMPORTANCE_DEFAULT));
+        List<String> messages = new ArrayList<>();
+
+        if (holidaysEnabled) {
+            String country = store.getCountryCode();
+            if (country != null) {
+                List<PublicHoliday> holidays = new PublicHolidayRepository(context)
+                        .getCached(country, today.getYear());
+                for (PublicHoliday holiday : holidays) {
+                    if (today.toString().equals(holiday.date)) {
+                        messages.add((store.isEnglish() ? "Public holiday: " : "பொது விடுமுறை: ") + holiday.name);
+                    }
                 }
-                NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
-                        .setSmallIcon(android.R.drawable.ic_dialog_info)
-                        .setContentTitle(store.isEnglish() ? "Naalkati • Public holiday" : "நாள்காட்டி • பொது விடுமுறை")
-                        .setContentText(holiday.name)
-                        .setStyle(new NotificationCompat.BigTextStyle().bigText(holiday.name))
-                        .setAutoCancel(true);
-                NotificationManagerCompat.from(context).notify(REQUEST_CODE, builder.build());
-                break;
             }
         }
+
+        if (festivalsEnabled && store.hasSavedLocation()) {
+            try {
+                Locale locale = store.isEnglish() ? Locale.ENGLISH : new Locale("ta", "IN");
+                PanchangEngine.DailyData day = PanchangEngine.calculate(today,
+                        store.getLatitude(), store.getLongitude(), ZoneId.systemDefault(), locale);
+                if (!day.festivals.isEmpty()) {
+                    messages.add((store.isEnglish() ? "Festival: " : "திருநாள்: ")
+                            + String.join(", ", day.festivals));
+                }
+            } catch (RuntimeException ignored) {
+                // No notification is sent if the daily Panchang cannot be calculated.
+            }
+        }
+
+        if (messages.isEmpty()) return;
+        String body = android.text.TextUtils.join("\n", messages);
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(new NotificationChannel(CHANNEL,
+                    store.isEnglish() ? "Naalkati observances" : "நாள்காட்டி சிறப்பு நாட்கள்",
+                    NotificationManager.IMPORTANCE_DEFAULT));
+        }
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(store.isEnglish() ? "Naalkati • Today's observances" : "நாள்காட்டி • இன்றைய சிறப்பு")
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setAutoCancel(true);
+        NotificationManagerCompat.from(context).notify(REQUEST_CODE, builder.build());
     }
 
     public static void schedule(Context context) {
