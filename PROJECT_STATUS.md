@@ -4,28 +4,27 @@ Status checked: 27 December 2026. This branch is a development build, not a prod
 
 | Requirement | Status |
 |---|---|
-| Dashboard visual foundation | Implemented starter UI; device-size review still required |
-| Home-screen widget | Visual foundation exists; data integration and device verification remain |
-| Tamil/English toggle | Basic labels only; full translation remains |
-| Date navigation | 50-year past/future bounds implemented and unit-tested |
+| Dashboard | Full five Panchang limbs, Moon Rasi, sunrise/sunset, Rahu/Yamagandam/Gulika, Gowri day windows, holiday and festival text are integrated; visual review on device remains |
+| Home-screen widget | Live five-limb summary, sunrise/sunset, Gowri Nalla Neram, Rahu/Yamagandam/Kuligai, holiday/festival text; OnePlus launcher verification remains |
+| Tamil/English | Dashboard labels and Panchang limb names have Tamil/English paths; full app-wide translation and localized festival/public-holiday names remain |
+| Date navigation | 50 years past and 50 years ahead implemented and unit-tested |
 | Automatic GPS location | Existing permission, cached-location and active update flow retained unchanged; device verification remains |
-| Sunrise/sunset | Meeus-based engine available for Panchang calculations; Rahu/Yama/Kuligai still use the existing solar approximation pending cross-validation |
-| Rahu/Yamagandam/Kuligai | Derived from approximate solar times; validation remains |
-| Tithi | Sunrise-based Tithi integrated using tithi-engine 5.0.0 (Swiss-Ephemeris-validated city corrections; Meeus fallback for unsupported coordinates); other limbs not implemented |
-| Verified Nalla Neram | Not implemented; correctly marked unverified |
-| Public holiday provider | Nager.Date v4 fetch/parse/cache adapter connected to dashboard and widget; country auto-detected from Geocoder with a user-selectable country override; subdivisions/district coverage remains provider-limited |
-| Holiday coverage | Provider reports country and first-level subdivision coverage; lower-level district/city holidays are not supplied |
-| Tamil festivals / special-day categories | Not implemented |
-| Notifications | Optional public-holiday notification checkbox; daily inexact 7:00 AM schedule and boot/timezone rescheduling added; notification text follows Tamil/English setting; special-day category alerts remain pending |
-| Offline support | Cached public holidays are shown on dashboard/widget and used for notifications offline; broader Panchangam/festival sync remains |
-| Widget live Panchangam data | Tithi now rendered from shared astronomy engine; other Panchangam values and festival/holiday data remain pending |
-| Automated tests | Date-range, holiday parsing/country-code, and Jaffna-coordinate Tithi and sunrise/segment tests added; latest CI build pending |
-| APK build / device test | CI build pending; no OnePlus Nord 4 device verification |
+| Panchang astronomy | Offline Java panchang 5.7.0 engine, Lahiri ayanamsa, Amanta lunar month; coordinates and IANA timezone supplied per day |
+| Five angas and Rasi | Sunrise Tithi, Nakshatra, Yoga, Karana and Moon Rasi integrated |
+| Nalla Neram | Daytime Gowri Panchangam auspicious slots displayed as Nalla Neram; independent Jaffna almanac validation remains |
+| Thirukanitha | Not certified. The library documents its Thirukanitham ayanamsa offset as lacking an independent source; app uses Lahiri rather than presenting unverified Thirukanitham as verified |
+| Tamil festivals / special days | Tamil Nadu regional festival rules integrated from the engine; displayed only for 2002–2040, the documented reference-data span. Not a Sri Lanka/Jaffna-specific verified festival calendar; category filters remain |
+| Public holidays | Nager.Date v4 connected to dashboard/widget with offline cache; detected country plus user-selectable country override; provider coverage is country/first-level subdivision, not district/city |
+| Notifications | Separate optional public-holiday and Tamil-festival toggles; daily inexact 7:00 AM alarm; boot/timezone rescheduling; Android 13+ notification permission required |
+| Offline support | Panchang engine runs offline; previously downloaded public holidays are cached. Future holiday years require a connection to populate the cache |
+| Automated tests | Date-range, holiday parsing/country-code, Jaffna five-limb Panchang, Tamil labels and solar timing tests; latest CI build pending |
+| APK build / device test | Earlier full-Panchang build succeeded; this latest notification update needs a fresh CI build and OnePlus Nord 4 testing |
 
-## Important accuracy notes
+## Accuracy and scope notes
 
-- Do not describe approximate solar calculations as verified Thirukanitha data.
-- Do not display Nalla Neram as verified until its source and calculations are validated.
-- Public-holiday availability depends on the provider and the selected country/subdivision; it is not a complete district/city-level worldwide calendar.
-- Automatic GPS code has intentionally been left unchanged in this work.
+- The Panchang engine uses Lahiri ayanamsa. Its documented Thirukanitham offset is not independently sourced; do not label these calculations verified Thirukanitha.
+- Gowri windows are engine-derived and need comparison against a trusted Jaffna almanac before being marketed as independently verified Nalla Neram.
+- Festival rules use the Tamil Nadu regional rule set and are displayed only for 2002–2040; Sri Lankan local observances may differ.
+- Public-holiday coverage depends on Nager.Date country/subdivision data; it is not a complete district/city-level worldwide calendar.
+- GPS detection code has intentionally been left unchanged.
 - The `main` branch remains untouched. Review and merge the development pull request only after validation.
