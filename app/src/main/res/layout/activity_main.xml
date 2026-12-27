@@ -213,6 +213,15 @@
                 android:text="GPS" />
         </LinearLayout>
 
+        <CheckBox
+            android:id="@+id/holidayNotifications"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="பொது விடுமுறை அறிவிப்புகள்"
+            android:textColor="#F1E7D0"
+            android:buttonTint="#D6B46A"
+            android:padding="8dp" />
+
         <TextView
             android:id="@+id/sourceStatus"
             android:layout_width="match_parent"
