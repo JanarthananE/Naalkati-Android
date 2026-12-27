@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
 
     private Button prevDay, nextDay;
     private CheckBox holidayNotifications, festivalNotifications;
+    private CheckBox categoryMajor, categoryLunar, categoryMonthly, categorySankranti;
     private Button languageButton, locationButton, holidayCountryButton;
 
     private static final int LOCATION_REQ = 42;
@@ -102,6 +103,14 @@ public class MainActivity extends Activity {
         locationButton = findViewById(R.id.locationButton);
         holidayCountryButton = findViewById(R.id.holidayCountryButton);
         holidayCountryButton.setOnClickListener(v -> showHolidayCountryPicker());
+        categoryMajor = findViewById(R.id.categoryMajor);
+        categoryLunar = findViewById(R.id.categoryLunar);
+        categoryMonthly = findViewById(R.id.categoryMonthly);
+        categorySankranti = findViewById(R.id.categorySankranti);
+        bindFestivalCategory(categoryMajor, "major");
+        bindFestivalCategory(categoryLunar, "lunar");
+        bindFestivalCategory(categoryMonthly, "monthly");
+        bindFestivalCategory(categorySankranti, "sankranti");
         holidayNotifications = findViewById(R.id.holidayNotifications);
         festivalNotifications = findViewById(R.id.festivalNotifications);
         festivalNotifications.setChecked(locationStore.areFestivalNotificationsEnabled());
@@ -544,6 +553,15 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    private void bindFestivalCategory(CheckBox box, String key) {
+        box.setChecked(locationStore.isFestivalCategoryEnabled(key));
+        box.setOnCheckedChangeListener((button, enabled) -> {
+            locationStore.setFestivalCategoryEnabled(key, enabled);
+            render();
+            NaalkatiWidget.updateAll(this);
+        });
+    }
+
     private void showHolidayCountryPicker() {
         String[] codes = Locale.getISOCountries();
         Arrays.sort(codes, Comparator.comparing(code -> new Locale("", code).getDisplayCountry(currentLocale())));
@@ -688,7 +706,12 @@ public class MainActivity extends Activity {
         List<String> specialItems = new ArrayList<>();
         if (holidayName != null) specialItems.add(text("பொது விடுமுறை: ", "Public holiday: ") + holidayName);
         if (dailyTimes != null && !dailyTimes.festivals.isEmpty()) {
-            specialItems.add(text("திருநாள்: ", "Festival: ") + String.join(", ", dailyTimes.festivals));
+            List<String> visibleFestivals = new ArrayList<>();
+            for (int i = 0; i < dailyTimes.festivals.size(); i++) {
+                String type = i < dailyTimes.festivalTypes.size() ? dailyTimes.festivalTypes.get(i) : null;
+                if (FestivalCategories.isEnabled(locationStore, type)) visibleFestivals.add(dailyTimes.festivals.get(i));
+            }
+            if (!visibleFestivals.isEmpty()) specialItems.add(text("திருநாள்: ", "Festival: ") + String.join(", ", visibleFestivals));
         }
         specialDay.setText(specialItems.isEmpty()
                 ? text("இந்த தேதிக்கு பொது விடுமுறை அல்லது திருநாள் பட்டியலிடப்படவில்லை",
@@ -704,6 +727,10 @@ public class MainActivity extends Activity {
 
         holidayNotifications.setText(text("பொது விடுமுறை அறிவிப்புகள்", "Public holiday notifications"));
         festivalNotifications.setText(text("தமிழ் திருநாள் அறிவிப்புகள்", "Tamil festival notifications"));
+        categoryMajor.setText(text("முக்கிய திருவிழாக்கள்", "Major festivals"));
+        categoryLunar.setText(text("ஏகாதசி / பிரதோஷம்", "Ekadashi / Pradosham"));
+        categoryMonthly.setText(text("மாதாந்திர திருநாட்கள்", "Monthly observances"));
+        categorySankranti.setText(text("சங்கராந்தி நாட்கள்", "Sankranti days"));
         String countryName = holidayCountry == null ? text("தெரியவில்லை", "Unknown")
                 : new Locale("", holidayCountry).getDisplayCountry(locale);
         holidayCountryButton.setText(text("விடுமுறை நாடு: ", "Holiday country: ") + countryName);
