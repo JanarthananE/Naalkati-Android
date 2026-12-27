@@ -453,9 +453,11 @@ public class MainActivity extends Activity {
                     location.setText(finalLabel);
                     if (finalCountryCode != null && finalCountryCode.matches("(?i)[a-z]{2}")) {
                         locationStore.saveCountryCode(finalCountryCode);
-                        holidayCountry = finalCountryCode.toUpperCase(Locale.ROOT);
-                        holidayYearLoaded = -1;
-                        loadPublicHolidays(selected.getYear());
+                        if (!locationStore.isHolidayCountryOverridden()) {
+                            holidayCountry = finalCountryCode.toUpperCase(Locale.ROOT);
+                            holidayYearLoaded = -1;
+                            loadPublicHolidays(selected.getYear());
+                        }
                     }
                     NaalkatiWidget.updateAll(this);
                 });
