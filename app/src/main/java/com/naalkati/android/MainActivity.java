@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.TreeSet;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -53,7 +54,7 @@ public class MainActivity extends Activity {
     private Button prevDay, nextDay;
     private CheckBox holidayNotifications, festivalNotifications;
     private CheckBox categoryMajor, categoryLunar, categoryMonthly, categorySankranti;
-    private Button languageButton, locationButton, holidayCountryButton;
+    private Button languageButton, locationButton, holidayCountryButton, holidayRegionButton;
 
     private static final int LOCATION_REQ = 42;
     private static final long LOCATION_TIMEOUT = 20000;
@@ -103,6 +104,8 @@ public class MainActivity extends Activity {
         locationButton = findViewById(R.id.locationButton);
         holidayCountryButton = findViewById(R.id.holidayCountryButton);
         holidayCountryButton.setOnClickListener(v -> showHolidayCountryPicker());
+        holidayRegionButton = findViewById(R.id.holidayRegionButton);
+        holidayRegionButton.setOnClickListener(v -> showHolidayRegionPicker());
         categoryMajor = findViewById(R.id.categoryMajor);
         categoryLunar = findViewById(R.id.categoryLunar);
         categoryMonthly = findViewById(R.id.categoryMonthly);
@@ -553,6 +556,31 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    private void showHolidayRegionPicker() {
+        TreeSet<String> codes = new TreeSet<>();
+        for (PublicHoliday holiday : loadedHolidays) codes.addAll(holiday.subdivisionCodes);
+        if (codes.isEmpty()) {
+            android.widget.Toast.makeText(this,
+                    text("இந்த நாட்டிற்கு வழங்குநர் பகுதி விடுமுறை தரவை வழங்கவில்லை.",
+                         "The provider has no subdivision holiday data for this country."),
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        List<String> options = new ArrayList<>();
+        options.add(text("அனைத்து பகுதிகளும்", "All regions"));
+        options.addAll(codes);
+        String[] labels = options.toArray(new String[0]);
+        new AlertDialog.Builder(this)
+                .setTitle(text("விடுமுறைப் பகுதி", "Holiday region"))
+                .setItems(labels, (dialog, which) -> {
+                    locationStore.saveSelectedSubdivision(which == 0 ? null : options.get(which));
+                    render();
+                    NaalkatiWidget.updateAll(this);
+                })
+                .setNegativeButton(text("ரத்து", "Cancel"), null)
+                .show();
+    }
+
     private void bindFestivalCategory(CheckBox box, String key) {
         box.setChecked(locationStore.isFestivalCategoryEnabled(key));
         box.setOnCheckedChangeListener((button, enabled) -> {
@@ -572,6 +600,7 @@ public class MainActivity extends Activity {
                 .setItems(names, (dialog, which) -> {
                     holidayCountry = codes[which];
                     locationStore.saveSelectedHolidayCountryCode(holidayCountry);
+                    locationStore.saveSelectedSubdivision(null);
                     holidayYearLoaded = -1;
                     loadedHolidays.clear();
                     loadPublicHolidays(selected.getYear());
@@ -701,7 +730,9 @@ public class MainActivity extends Activity {
         }
         String holidayName = null;
         for (PublicHoliday holiday : loadedHolidays) {
-            if (selected.toString().equals(holiday.date)) { holidayName = holiday.name; break; }
+            boolean regionMatch = locationStore.getSelectedSubdivision() == null
+                    || holiday.national || holiday.subdivisionCodes.contains(locationStore.getSelectedSubdivision());
+            if (selected.toString().equals(holiday.date) && regionMatch) { holidayName = holiday.name; break; }
         }
         List<String> specialItems = new ArrayList<>();
         if (holidayName != null) specialItems.add(text("பொது விடுமுறை: ", "Public holiday: ") + holidayName);
@@ -734,6 +765,9 @@ public class MainActivity extends Activity {
         String countryName = holidayCountry == null ? text("தெரியவில்லை", "Unknown")
                 : new Locale("", holidayCountry).getDisplayCountry(locale);
         holidayCountryButton.setText(text("விடுமுறை நாடு: ", "Holiday country: ") + countryName);
+        String subdivision = locationStore.getSelectedSubdivision();
+        holidayRegionButton.setText(text("விடுமுறைப் பகுதி: ", "Holiday region: ")
+                + (subdivision == null ? text("அனைத்தும்", "All") : subdivision));
 
         calendarHint.setText(text(
                 "தேதியை மாற்ற இடது அல்லது வலது அம்புகளைப் பயன்படுத்தவும். கடந்த 50 ஆண்டுகள் மற்றும் அடுத்த 50 ஆண்டுகள்.",
